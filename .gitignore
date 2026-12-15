@@ -1,0 +1,25 @@
+# Build output
+build/
+bin/
+obj/
+*.pdb
+*.user
+*.suo
+
+# Local logs, temporary uploads and diagnostic caches
+*.log
+*.part
+*.bak
+config.local.*
+.env
+
+# Release archives and old packages (attach binaries to GitHub Releases)
+packages/
+*.zip
+*.7z
+
+# Editor / OS leftovers
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
