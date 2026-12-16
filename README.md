@@ -1,5 +1,7 @@
 # LanExpress 局域网快传
 
+[English](#english) · 中文
+
 ![界面预览](docs/ui-preview.png)
 
 ## 一句话说明
@@ -73,11 +75,72 @@
 
 ## English
 
-**LanExpress** sends files directly between computers on the same local network. It does not require an account, cloud drive, chat app, or preconfigured file share.
+**LanExpress** is a portable Windows utility that sends files and folders directly between computers on the same local network. It does not rely on an online account, cloud drive, chat app, or preconfigured file share; files move from the source machine to the target machine without leaving the LAN.
 
-- **Releases:** https://github.com/luwei571/LanExpress/releases/latest
-- **Requirements:** Windows 7 SP1 or later, .NET Framework 4.0+
-- **Protocols:** SMB, FTP/FTPS, SFTP, WebDAV, plus a paired-code receiver channel
-- **Features:** folder transfer, resume, pause, speed limit, zip/tar packaging, transfer logs, saved devices and SFTP fingerprint trust
+### Overview
 
-Report bugs or feedback to **chuantude@foxmail.com**.
+LanExpress combines several common transfer routes in one interface: SMB (Windows sharing), FTP/FTPS, SFTP, and WebDAV. It probes available endpoints, checks permissions with a small test write, benchmarks the working routes, and chooses the fastest available path. A second receiver channel lets another PC accept files through a 6-digit pairing code without opening a traditional share.
+
+### Requirements and download
+
+- **Latest release:** https://github.com/luwei571/LanExpress/releases/latest
+- **Supported systems:** Windows 7 SP1, 8, 10, and 11
+- **Runtime:** .NET Framework 4.0 or later
+- **Portable package:** unzip the archive and double-click `LanExpress.exe`. The app does not write to the registry, install a service, or add a startup item; configuration and logs are stored under `%APPDATA%\LanTransfer`.
+
+### Features
+
+- **Multi-route transfer:** SMB, FTP/FTPS, SFTP, and WebDAV with automatic route selection and mid-transfer failover.
+- **Pairing-code receiver:** another PC can run LanExpress and accept files with a 6-digit code; no SMB share or admin rights are required on the receiver.
+- **Folder transfer:** recursive folder transfer preserves subdirectory structure and empty folders.
+- **Resume support:** per-file transfers record bytes already written and continue from the breakpoint after a disconnect or restart.
+- **Pause, resume, and throttle:** pause and resume individual transfers, stop the job, and set a KB/s speed limit.
+- **Archive packaging:** pack many small files into a zip or tar archive before sending; empty folders are preserved.
+- **Logs and diagnostics:** connection history, protocol switches, and failure reasons are written to the trace log; a redacted diagnostic bundle can be exported for support.
+- **Saved devices and trust:** frequently used devices, endpoints, and recent state are remembered; the SFTP fingerprint is trusted after the first connection and rejected if it changes.
+- **Drag and drop:** drop files or folders into the window, minimize to the tray, and review recent transfer history.
+
+### Quick start
+
+#### Share / NAS route
+
+1. On the right, click **Scan LAN**, or choose **+ Add device** and enter the name, IP, share name, and credentials manually.
+2. Select the device and click **Connect**, then browse to the target folder.
+3. Select files or folders on the left; enter an optional target subfolder if needed.
+4. Click **Start transfer**.
+
+#### Receiver route
+
+1. On the receiving PC, open LanExpress and choose **More → Receive files…** to get the 6-digit code, local address, and port.
+2. On the sending PC, choose **More → Send to receiver…**, then enter the receiver's address, port, and code.
+3. Select the content to send and start the transfer.
+
+The receiver uses plain HTTP over a trusted LAN; treat the pairing code as a temporary password. Do not enable it on public Wi-Fi or an untrusted network, and close the receiver window after the transfer finishes.
+
+#### Packing many small files
+
+When a job contains hundreds of small files, choose zip or tar in the pre-transfer prompt and send one archive. Zip is the easiest option on Windows 7; tar has no size limit and can preserve long paths and empty folders.
+
+### Build from source
+
+The repository includes a Windows build script that uses the C# compiler included with the .NET Framework:
+
+```powershell
+./build.ps1
+```
+
+The build output goes to `build/`, including `LanExpress.exe` and `Renci.SshNet.dll`, the SSH.NET assembly required for SFTP.
+
+### Feedback and issues
+
+If something goes wrong, check the in-app log card and `%APPDATA%\LanTransfer\trace.log`, then choose **More → Export diagnostics** to create a redacted archive. Include the issue description and send it to:
+
+**chuantude@foxmail.com**
+
+Please describe both operating systems, the target device address, the step where the job stopped, whether a firewall is involved, and which transfer route you used.
+
+### License and third-party components
+
+The source code and released binaries are currently all rights reserved. Copying, modification, redistribution, or commercial resale is not permitted without written permission from the copyright holder.
+
+The application bundles [SSH.NET / Renci.SshNet](https://github.com/sshnet/SSH.NET) for SFTP connections; it is released under the MIT License.
