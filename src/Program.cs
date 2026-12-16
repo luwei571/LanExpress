@@ -2708,7 +2708,7 @@ public enum BtnKind { Secondary, Primary, Danger, Ghost }
             cfg = Cfg.Load();
             Lang.Init(cfg.Language);
             Trace("ctor:cfg");
-            Text = Lang.T("局域网快传  v2.0.3 — 同一局域网内直接传文件");
+            Text = Lang.T("局域网快传  v2.1.0 — 同一局域网内直接传文件");
             Font = new Font("Microsoft YaHei UI", 9F);
             AutoScaleMode = AutoScaleMode.Dpi;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -6499,7 +6499,7 @@ Label tip = new Label();
             string mask; string lip = NetUtil.LocalIpv4(out mask);
             sb.AppendLine(Lang.T("本机 IP：") + lip + Lang.T("  掩码：") + mask);
             sb.AppendLine(Lang.T("系统：") + Environment.OSVersion.VersionString);
-            sb.AppendLine(Lang.T("程序版本：v2.0.3"));
+            sb.AppendLine(Lang.T("程序版本：v2.1.0"));
             return sb.ToString();
         }
 
@@ -6645,7 +6645,7 @@ Label tip = new Label();
             f.Controls.Add(title);
 
             Label sub = new Label();
-            sub.Text = Lang.T("v2.0.3 · 先看「两种传法」，再按场景查下面的步骤");
+            sub.Text = Lang.T("v2.1.0 · 先看「两种传法」，再按场景查下面的步骤");
             sub.ForeColor = Ui.Muted;
             sub.SetBounds(20, 46, 720, 20);
             sub.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;

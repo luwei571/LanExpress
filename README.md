@@ -8,7 +8,7 @@
 
 同一个局域网里，把文件从这台电脑直接送到那台电脑。不登录账号、不经过云盘、不先配置一套共享服务；左侧选文件，右侧选设备，点「开始传输」。
 
-当前版本：**v2.0.3**（2026-12-15 发布）
+当前版本：**v2.1.0**（2026-12-16 发布）
 
 ## 下载与环境要求
 
@@ -27,6 +27,7 @@
 - **打包传输**：小文件多时可先打成 zip 或 tar 再传。
 - **传输日志与诊断包**：记录连接、协议切换、失败原因；可导出脱敏诊断包用于反馈。
 - **设备记忆**：保存常用设备、协议端点和最近使用状态；SFTP 指纹首次连接后信任，变更时拒绝连接。
+- **双语界面**：支持中文/英文，默认按系统语言识别，可在「更多 → 语言」中切换。
 
 ## 快速使用
 
@@ -98,6 +99,7 @@ LanExpress combines several common transfer routes in one interface: SMB (Window
 - **Archive packaging:** pack many small files into a zip or tar archive before sending; empty folders are preserved.
 - **Logs and diagnostics:** connection history, protocol switches, and failure reasons are written to the trace log; a redacted diagnostic bundle can be exported for support.
 - **Saved devices and trust:** frequently used devices, endpoints, and recent state are remembered; the SFTP fingerprint is trusted after the first connection and rejected if it changes.
+- **Bilingual UI:** English and Chinese are built in; the language follows the system by default and can be switched from More → Language.
 - **Drag and drop:** drop files or folders into the window, minimize to the tray, and review recent transfer history.
 
 ### Quick start

@@ -1,0 +1,218 @@
+LanExpress v2.1.0
+=================
+
+One-line summary
+----------------
+Send files directly from this PC to another PC on the same local network. No online account, cloud drive, chat app, or preconfigured share is required. Pick files on the left, choose a device on the right, and press Start transfer.
+
+The app supports English and Chinese. The language follows the system by default; switch it from More -> Language.
+
+Choose one transfer route
+-------------------------
+A. Share / NAS route
+   The other PC already exposes Windows sharing, FTP, SFTP, or WebDAV.
+   Good for: shared folders, NAS devices, Linux servers, company file servers.
+   On this PC: Scan LAN -> select the device -> Connect -> choose the target folder -> Start transfer.
+
+B. Pairing-code receiver route
+   Open LanExpress on the other PC too, choose More -> Receive files..., and read out the 6-digit code.
+   Good for: the other PC has no share configured, and you do not want to change the router or firewall settings.
+   On this PC: More -> Send to receiver... -> enter the other IP, port, and code -> start sending.
+   This channel does not require SMB, and the receiver does not require administrator rights. Allow Windows Firewall once if prompted. The receiver uses plain HTTP, so use it only on a trusted LAN.
+
+Requirements
+------------
+- Windows 7 SP1, 8, 10, or 11.
+- .NET Framework 4.0 or later. Windows 10/11 usually include it; on Windows 7 install .NET 4.x if prompted.
+- Portable app: unzip the archive and double-click LanExpress.exe.
+- No registry entry, background service, or startup item is installed.
+- Keep Renci.SshNet.dll next to LanExpress.exe; it is required for SFTP. Removing it disables SFTP only; other protocols keep working.
+- The app is not code-signed. SmartScreen or Windows may say "Unknown publisher" on first run: choose More info -> Run anyway.
+- If the receiver starts the firewall prompt, choose Allow access; otherwise the sender cannot connect.
+
+Interface at a glance
+---------------------
+- Top bar: app name, version, one-line summary; Help and More are on the right.
+- Left card: Local files: drive, path, up one level, refresh, more, browse, and the file/folder list.
+- Right card: Target device: Scan LAN, Add device, device list, target folder, New folder, Up one level, and the remote file list.
+- Bottom transfer bar: Start, progress, speed, remaining time, file count, status, pause/resume, stop, and advanced settings.
+- Log card at the bottom: connections, protocol switches, and failure reasons are recorded here. Clear display only clears the view; it does not delete the log file.
+
+Common More options:
+- Receive files...: open the receiver and show the pairing code and local address.
+- Send to receiver...: send the selected local content to another PC running LanExpress.
+- Recent transfers...: view the last 200 transfers and reload a previous selection to resend.
+- Export diagnostic bundle: export redacted config, logs, and environment information for support.
+- Packing cache...: inspect or clean temporary zip/tar archives created by packaging.
+
+Share / NAS route: full steps
+-----------------------------
+1. Double-click LanExpress.exe.
+2. On the right, click Scan LAN. The app first sends a UDP broadcast to other LanExpress machines, then scans common subnet ports (445 / 21 / 22 / 80 / 443) and lists online devices and types.
+3. If the target is not found, click + Add device and enter the name, IP, share name, username, and password if needed.
+4. Select the device and click Connect, or double-click it.
+5. After connecting, browse the remote folder on the right. Enter folders, use Up one level to return, or use New folder to create a remote directory.
+6. Select files or folders on the left. Ctrl selects multiple items, Shift selects a range, and More -> Select all selects everything. The selected count and total size are shown below.
+7. If needed, enter a target subfolder; it is created automatically during transfer.
+8. Click Start transfer.
+
+On the first connection, the app checks SMB, FTP/FTPS, SFTP, and WebDAV in turn. It writes a small test file to confirm writable access, benchmarks the available routes, and remembers the fastest working route. To retest, choose More -> Benchmark routes in the device area.
+
+Administrative shares such as F$ often do not appear in the scan. Add the device manually. If F$ cannot be mounted, the app also tries the same-named normal share without the $, for example F$ -> F.
+
+Receiver route: full steps
+--------------------------
+Receiver (the PC that receives files):
+1. Open LanExpress and click More -> Receive files....
+2. The window shows the 6-digit pairing code, local address (choose the address on the same LAN if multiple adapters exist), and port. The default port starts at 50515 and moves to another free port if occupied.
+3. The default save location is the LanExpress Receive folder on the desktop. Change it with Change if needed; the choice is remembered.
+4. Keep this window open while waiting for the sender.
+5. Received files are first written as .part and renamed only when fully received. A broken transfer does not leave a half-finished final file.
+6. If the save folder already has a file with the same name, the original is not overwritten; the new copy is saved as "file name (1).extension". Two simultaneous uploads with the same name write separate .part files and do not overwrite each other.
+7. Click Open folder to inspect received files, or Stop and close to end receiving. Stop actively disconnects uploads; files are not written in the background after the window closes.
+8. Opening the receiver address in a browser shows only a prompt. The pairing code, port, and save path are not shown on the web page. The code appears only in the receiver window and must be told or entered by the receiver side.
+
+Sender:
+1. Select the file or folder on the left.
+2. Click More -> Send to receiver....
+3. Enter the receiver address, port, and 6-digit code. The address can be IPv4 or an IPv6 literal.
+4. Click Start sending. The window shows progress per file and the success/failure count. Failed files are not counted as complete by full length; if failures remain, the status clearly says there are failures instead of showing a false 100%.
+5. You can stop at any time. On the next send, the previous address and port are filled in; only the code needs to be re-entered.
+
+Note: the receiver uses plain HTTP on the LAN and the code acts like a temporary password. Do not run it on public Wi-Fi or an untrusted network. Close the window after use.
+
+Files, target folder, and transfer
+-----------------------------------
+- Browse local disks, enter a path, or click Browse. Double-click a folder to enter it; select files before starting the transfer.
+- Files and folders can be dragged into the main window. A single drag may contain items from the same parent folder.
+- The target folder is the current remote folder. A target subfolder creates one extra level under it; for example, backup means target folder/backup.
+- The subfolder must be a relative path. Drives, absolute paths, and ".." are not allowed, and New folder accepts only one folder name. This prevents escaping the share folder.
+- Selected folders keep their root folder name. If you send D:\Photos to the target folder, the result is target folder\Photos\..., not its contents poured directly into the target root.
+- Empty folders are created. If only an empty folder is selected, the app says the folder was created and no files were sent.
+- More -> Open target folder opens the current remote folder in Explorer; this is most direct when SMB is mounted.
+- The device list is sorted by recent use. The last used device is selected at startup; double-click a device to connect immediately.
+
+Folder transfer
+---------------
+- Per-file folder transfer is enabled by default: SMB, FTP, SFTP, and WebDAV can transfer whole directories.
+- Subdirectories are created recursively and empty folders are preserved. Junctions and symbolic links are not followed, to avoid loops.
+- Per-file mode supports pause, resume, throttling, and same-name policies.
+- If speed matters for many small files, you can turn off per-file folder transfer in Advanced. SMB folders then use robocopy /MT, which is faster but cannot be paused or throttled.
+
+Transfer controls: pause, stop, throttle, same-name files
+---------------------------------------------------------
+- Pause / Resume: applies to per-file transfers. The taskbar progress turns yellow when paused.
+- Stop: stop at any time; completed files are kept. Resending the same file resumes from the breakpoint.
+- Throttle: set KB/s in Advanced. 0 means unlimited. Applies to per-file transfers only.
+- Same-name policy:
+  - Overwrite: replace the target file directly.
+  - Skip: keep the existing target file.
+  - Auto rename: create a new name such as "file name (1).extension".
+  - Ask every time: prompt for each file; choose "apply to remaining files this run" to avoid repeated clicks.
+- Failure list: after a transfer with failures, export a text list with source path, target path, failure reason, and time.
+- Taskbar progress: progress appears on the taskbar icon. It turns yellow when paused and red when failed.
+
+Resume and automatic route switching
+-------------------------------------
+- Per-file transfers record how many bytes were written for each file. After disconnecting, switching Wi-Fi, or waking the target PC, resending continues from the breakpoint instead of starting from zero.
+- Available channels are prepared in the order SMB -> FTP/FTPS -> SFTP -> WebDAV. If a channel fails during transfer, the app switches to another available channel and continues.
+- A final byte-count check detects incomplete source reads or incomplete writes; incomplete files are reported as failures, not treated as successful.
+- SMB credentials are passed through the Windows network API, not written on a command line. A 1219 connection conflict disconnects the target share before retrying.
+
+Packing small files
+-------------------
+Packing before sending is usually faster when there are many small files. Large files are usually simpler to send directly.
+- Choose zip or tar in Advanced or in the pre-transfer prompt.
+- Zip: Windows 7 Explorer can unpack it directly. Keep a single zip under about 4 GB.
+- Tar: no 4 GB limit; on Windows 7 use 7-Zip or tar.exe to unpack.
+- Empty folders are preserved. Tar long paths use ustar prefix handling; overlong names keep the trailing part and add a short hash to avoid name collisions.
+- Packing archives are stored under %APPDATA%\LanTransfer\tmp\pack_timestamp.zip|tar and are not deleted automatically.
+- Stop during packing cancels the operation and deletes the temporary archive being written; no half archive remains.
+- More -> Packing cache... lists temporary files, sizes, and timestamps. You can open the folder or delete all files; deletion asks for confirmation first, and files still in use are skipped with a note.
+
+Devices, protocols, and credentials
+-----------------------------------
+- + Add device manually stores name, IP, share name, username, and password.
+- Edit device enables SMB, FTP/FTPS, SFTP, and WebDAV separately, with ports and root paths.
+- One device can store multiple protocol endpoints; the app chooses by availability and benchmark results.
+- Credentials are tried in this order: saved account, current Windows identity, Guest. It stops only after all three fail and shows a plain-language error.
+- SFTP trusts the host fingerprint on first connection (TOFU). A changed fingerprint is rejected, which may mean the server changed keys or that a man-in-the-middle attack is possible. After confirming the server key changed, reset the SFTP fingerprint in Edit device; the next connection trusts the new key.
+- WebDAV HTTPS certificate relaxation applies only to the current target host, which is common for self-signed LAN certificates. It does not disable HTTPS checks for the whole computer.
+- Passwords are stored locally and encrypted with Windows DPAPI for the current user. A config file copied to another PC cannot be decrypted there.
+- Devices are sorted by recent use; the last used device is selected automatically.
+
+Scanning and network
+--------------------
+- Scanning sends a UDP broadcast first; other LanExpress machines answer directly without waiting for port scans.
+- Then common subnet ports are scanned to identify Windows/SMB, Linux/SSH, FTP, Web/router, and similar types. You can cancel a large scan.
+- A second scan while one is running is ignored; two scan rounds do not stack. Scan errors are reported as messages and do not close the app.
+- Saved devices not found by the main scan are probed once more separately to reduce wireless false negatives.
+- The receiver listens on IPv4 and IPv6; the sender can enter an IPv6 literal address.
+- If the PCs are not on the same subnet (for example, different 2.4G and 5G subnets), check routing and firewall first, then enter the IP manually.
+
+Recent transfers, tray, and single instance
+-------------------------------------------
+- Recent transfers: the last 200 records are saved in history.jsonl. Select one to reload the previous selection and resend.
+- Single instance: double-clicking the icon again does not open a second window. If the main window is minimized to the tray or hidden in the taskbar, the existing window is brought to the foreground.
+- Tray: minimize to the system tray. The first minimization prompts once; double-click the icon to restore. Right-click the tray icon for Receive files, Recent transfers, and Exit.
+- Closing the window while a transfer is running asks whether to stop it. Completed files are kept.
+
+Data, privacy, and uninstallation
+---------------------------------
+- Config, logs, and history are stored under %APPDATA%\LanTransfer:
+  - config.json: devices, protocol endpoints, thread count, same-name policy.
+  - trace.log: runtime log; the main file for troubleshooting.
+  - history.jsonl: append-only transfer history.
+  - bench.jsonl: append-only benchmark records.
+  - logs\: logs kept by day or session.
+  - tmp\: packing cache.
+- Passwords are encrypted with DPAPI and are not uploaded to the cloud. The app has no account system and no remote server.
+- config.json is saved by writing a temporary file first and replacing the old file, with one .bak copy retained. A corrupted field does not make the whole device list unreadable.
+- To uninstall: close the app, delete the app folder and %APPDATA%\LanTransfer. There is no uninstaller because no registry entry, service, or startup item was installed.
+
+Frequently asked questions
+--------------------------
+Q: Is the "Unknown publisher" warning a virus?
+A: No. The app has no code-signing certificate, so SmartScreen cannot identify the publisher. Choose More info -> Run anyway. If unsure, compare the SHA-256 shown on the download page.
+
+Q: Does it require installation or write to the registry?
+A: No. Unzip and run. It writes only the config and logs described above; no registry entry, service, or startup item.
+
+Q: Which transfer routes are supported?
+A: SMB (Windows sharing), FTP/FTPS, SFTP, WebDAV, and the built-in HTTP pairing-code receiver.
+
+Q: What must the target PC install?
+A: The share/NAS route does not need LanExpress on the target if SMB/FTP/SFTP/WebDAV is available and you know the address and account. The receiver route requires LanExpress open on both PCs.
+
+Q: Does a mid-transfer disconnect lose everything?
+A: Per-file transfer does not. Resending resumes from the breakpoint. Robocopy folder mode or protocols without resume follow their own rules.
+
+Q: Why can the device not be found?
+A: Common causes: different subnet, target firewall blocking the share, administrative share such as F$ that must be added manually, target PC asleep or off.
+
+Q: Why can the receiver not be reached?
+A: Confirm both PCs are on the same LAN, the receiver window is still open, the address is on the same subnet, and the firewall allows LanExpress. Corporate networks may block device-to-device access.
+
+Q: Why is Pause grayed out or not responding?
+A: The current job may be SMB robocopy folder mode. Enable per-file folder transfer in Advanced and start again to use pause and throttling.
+
+Q: Why does throttling not work?
+A: Throttling applies to per-file transfers; robocopy folder jobs are not throttled.
+
+Q: Are same-name files overwritten?
+A: Depends on the Advanced -> Same-name policy: overwrite, skip, auto rename, or ask every time. The default is ask every time.
+
+Q: Why is there a 4 GB zip limit?
+A: Zip format and Windows 7 built-in unpacking are not friendly to very large archives. For larger sets, use tar or send files without packing.
+
+Q: Does the app delete my files?
+A: It does not delete source files automatically. The only deletion action is Packing cache -> Delete all, which requires manual action and confirmation. Deselecting an item only removes the selection.
+
+Q: Is the receiver secure?
+A: Use it only on a trusted LAN. It uses plain HTTP, the pairing code acts like a temporary password, and the code appears only in the receiver window. Same-name files are not overwritten; they are saved with a numbered suffix. Do not open it on public Wi-Fi and close the window after use.
+
+If something goes wrong
+----------------------
+- Check the log card and trace.log. Note the step where it stopped, the machine involved, and the operating system.
+- Use More -> Export diagnostic bundle to create a redacted archive, then send it with a description to chuantude@foxmail.com.
+- For receiver problems, include both operating systems, the address/port shown in the receiver window, whether the firewall allowed the app, and whether the address is reachable.

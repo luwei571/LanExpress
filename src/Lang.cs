@@ -102,7 +102,7 @@ namespace LanTransfer
         private static void LoadEnglish()
         {
             Add("局域网快传", "LanExpress");
-            Add("局域网快传  v2.0.3 — 同一局域网内直接传文件", "LanExpress v2.0.3 — Direct file transfer over the local network");
+            Add("局域网快传  v2.1.0 — 同一局域网内直接传文件", "LanExpress v2.1.0 — Direct file transfer over the local network");
             Add("同一局域网里，把文件从这台电脑直接传到那台电脑    ·    SMB / FTP / WebDAV / SFTP，或接收端配对码直连",
                 "Send files and folders directly between PCs on the same LAN    ·    SMB / FTP / WebDAV / SFTP, or a pairing-code receiver");
 
@@ -498,7 +498,7 @@ namespace LanTransfer
             Add("本机 IP：", "Local IP: ");
             Add("  掩码：", " mask: ");
             Add("系统：", "System: ");
-            Add("程序版本：v2.0.3", "App version: v2.0.3");
+            Add("程序版本：v2.1.0", "App version: v2.1.0");
             Add("启动失败：\n", "Startup failed:\n");
             Add("错误", "Error");
 
@@ -533,8 +533,8 @@ namespace LanTransfer
                 "See the full guide in the README file next to the program.");
             Add("【一句话】", "One-line summary");
             Add("局域网快传 · 使用说明", "LanExpress · Help");
-            Add("v2.0.3 · 先看「两种传法」，再按场景查下面的步骤",
-                "v2.0.3 · Read \"Two ways to transfer\" first, then follow the steps for your scenario");
+            Add("v2.1.0 · 先看「两种传法」，再按场景查下面的步骤",
+                "v2.1.0 · Read \"Two ways to transfer\" first, then follow the steps for your scenario");
             Add("用记事本打开", "Open in Notepad");
             Add("传输仍在进行，确定退出？\n（已完成的文件会保留，下次可续传）",
                 "A transfer is still in progress. Exit anyway?\n(Completed files are kept and can be resumed later.)");
