@@ -38,8 +38,8 @@ namespace LanTransfer
         public double StatMs = 0;   // 元数据往返
         public string Summary()
         {
-            if (!Ok) return Protocol + " 不可用：" + Error;
-            return string.Format("{0}：大文件 {1:0.00} MB/s，小文件 {2:0.0} 个/s，往返 {3:0} ms",
+            if (!Ok) return Protocol + Lang.T(" 不可用：") + Error;
+            return string.Format(Lang.T("{0}：大文件 {1:0.00} MB/s，小文件 {2:0.0} 个/s，往返 {3:0} ms"),
                 Protocol, Big, Small, StatMs);
         }
     }
@@ -94,7 +94,7 @@ namespace LanTransfer
             if (mounted) return;
             string msg;
             if (!NetUtil.Mount(Host, Share, User, Pwd, out msg, Log))
-                throw new IOException("SMB 连接失败：" + msg);
+                throw new IOException(Lang.T("SMB 连接失败：") + msg);
             mounted = true;
         }
 
@@ -222,7 +222,7 @@ namespace LanTransfer
                 FtpWebRequest r = Req(Url(""), WebRequestMethods.Ftp.ListDirectory);
                 using (FtpWebResponse resp = (FtpWebResponse)r.GetResponse()) { }
             }
-            catch (Exception ex) { throw new IOException("FTP 连接失败：" + ex.Message); }
+            catch (Exception ex) { throw new IOException(Lang.T("FTP 连接失败：") + ex.Message); }
         }
 
         public void MkDir(string rel)
@@ -465,7 +465,7 @@ namespace LanTransfer
             {
                 HttpWebResponse hr = we.Response as HttpWebResponse;
                 if (hr != null && (int)hr.StatusCode == 207) return;
-                throw new IOException("WebDAV 连接失败：" + we.Message);
+                throw new IOException(Lang.T("WebDAV 连接失败：") + we.Message);
             }
         }
 
@@ -607,7 +607,7 @@ namespace LanTransfer
 
         public Stream OpenWrite(string rel, long offset)
         {
-            if (offset > 0) throw new NotSupportedException("WebDAV 不支持断点续传");
+            if (offset > 0) throw new NotSupportedException(Lang.T("WebDAV 不支持断点续传"));
             HttpWebRequest r = Req(Url(rel), "PUT");
             Stream s = r.GetRequestStream();
             return new DavPutStream(s, r);
@@ -690,13 +690,13 @@ namespace LanTransfer
                     ExpectedHostKey = fp;
                     e.CanTrust = true;
                     if (SaveHostKey != null) { try { SaveHostKey(fp); } catch { } }
-                    if (Log != null) Log("SFTP 首次连接，已保存主机指纹：" + fp.Substring(0, Math.Min(16, fp.Length)) + "…");
+                    if (Log != null) Log(Lang.T("SFTP 首次连接，已保存主机指纹：") + fp.Substring(0, Math.Min(16, fp.Length)) + "…");
                 }
                 else
                 {
                     e.CanTrust = string.Equals(ExpectedHostKey, fp, StringComparison.OrdinalIgnoreCase);
                     if (!e.CanTrust && Log != null)
-                        Log("SFTP 主机指纹不匹配，已拒绝连接（可能是服务器换密钥或中间人攻击）。");
+                        Log(Lang.T("SFTP 主机指纹不匹配，已拒绝连接（可能是服务器换密钥或中间人攻击）。"));
                 }
             };
             client.Connect();
@@ -819,7 +819,7 @@ namespace LanTransfer
                 }
                 sw.Stop();
                 r.Big = bigMB / Math.Max(0.001, sw.Elapsed.TotalSeconds);
-                if (log != null) log(string.Format("    {0} 大文件：{1} MB 用时 {2:0.0}s → {3:0.00} MB/s",
+                if (log != null) log(string.Format(Lang.T("    {0} 大文件：{1} MB 用时 {2:0.0}s → {3:0.00} MB/s"),
                     r.Protocol, bigMB, sw.Elapsed.TotalSeconds, r.Big));
                 try { t.Delete(bigPath); } catch { }
 
@@ -833,7 +833,7 @@ namespace LanTransfer
                 }
                 sw.Stop();
                 r.Small = smallCount / Math.Max(0.001, sw.Elapsed.TotalSeconds);
-                if (log != null) log(string.Format("    {0} 小文件：{1} 个 × {2}KB 用时 {3:0.0}s → {4:0.0} 个/s",
+                if (log != null) log(string.Format(Lang.T("    {0} 小文件：{1} 个 × {2}KB 用时 {3:0.0}s → {4:0.0} 个/s"),
                     r.Protocol, smallCount, smallKB, sw.Elapsed.TotalSeconds, r.Small));
                 for (int i = 0; i < smallCount; i++) { try { t.Delete(dir + "/s" + i + ".bin"); } catch { } }
 
@@ -842,14 +842,14 @@ namespace LanTransfer
                 for (int i = 0; i < 10; i++) t.Stat(dir);
                 sw.Stop();
                 r.StatMs = sw.Elapsed.TotalMilliseconds / 10.0;
-                if (log != null) log(string.Format("    {0} 元数据往返：{1:0} ms", r.Protocol, r.StatMs));
+                if (log != null) log(string.Format(Lang.T("    {0} 元数据往返：{1:0} ms"), r.Protocol, r.StatMs));
                 r.Ok = true;
             }
             catch (Exception ex)
             {
                 r.Ok = false;
                 r.Error = ex.Message;
-                if (log != null) log(string.Format("    {0} 测速失败：{1}", r.Protocol, ex.Message));
+                if (log != null) log(string.Format(Lang.T("    {0} 测速失败：{1}"), r.Protocol, ex.Message));
             }
             return r;
         }
@@ -908,7 +908,7 @@ namespace LanTransfer
                     if (action == ConflictAction.Skip)
                     {
                         o.Ok = true; o.Skipped = true; o.Bytes = total;
-                        if (log != null) log("  目标已存在，按设置跳过：" + remoteRel);
+                        if (log != null) log(Lang.T("  目标已存在，按设置跳过：") + remoteRel);
                         if (onProgress != null) onProgress(total);
                         return o;
                     }
@@ -926,7 +926,7 @@ namespace LanTransfer
                         }
                         if (picked != remoteRel)
                         {
-                            if (log != null) log("  目标已存在，改名为：" + picked);
+                            if (log != null) log(Lang.T("  目标已存在，改名为：") + picked);
                             remoteRel = picked;
                             remote = t.Stat(remoteRel);
                         }
@@ -935,7 +935,7 @@ namespace LanTransfer
 
                 long start = (remote > 0 && remote < total && t.CanResume) ? remote : 0;
                 if (start > 0 && log != null)
-                    log(string.Format("  断点续传：从 {0} / {1} 继续", MainForm.Human(start), MainForm.Human(total)));
+                    log(string.Format(Lang.T("  断点续传：从 {0} / {1} 继续"), MainForm.Human(start), MainForm.Human(total)));
 
                 int n = Math.Max(1, streams);
                 if (!t.CanParallel) n = 1;
@@ -966,7 +966,7 @@ namespace LanTransfer
                         fout.Flush();
                         o.Bytes = done;
                         if (done != total)
-                            throw new Exception(string.Format("源文件读取不完整：{0} / {1} 字节", done, total));
+                            throw new Exception(string.Format(Lang.T("源文件读取不完整：{0} / {1} 字节"), done, total));
                     }
                 }
                 else
@@ -1019,7 +1019,7 @@ namespace LanTransfer
                                     }
                                     fout.Flush();
                                     if (pos != end)
-                                        throw new Exception(string.Format("分块写入不完整：{0} / {1} 字节", pos - begin, end - begin));
+                                        throw new Exception(string.Format(Lang.T("分块写入不完整：{0} / {1} 字节"), pos - begin, end - begin));
                                 }
                             }
                             catch (Exception ex) { err = ex; }
@@ -1050,7 +1050,7 @@ namespace LanTransfer
                     }
                     if (err != null) throw err;
                     if (totalDone + start != total)
-                        throw new Exception(string.Format("写入不完整：{0} / {1} 字节", totalDone + start, total));
+                        throw new Exception(string.Format(Lang.T("写入不完整：{0} / {1} 字节"), totalDone + start, total));
                     o.Bytes = totalDone + start;
                 }
 
@@ -1062,7 +1062,7 @@ namespace LanTransfer
             {
                 o.Ok = false;
                 o.Error = ex.Message;
-                if (log != null) log("  复制出错：" + ex.Message);
+                if (log != null) log(Lang.T("  复制出错：") + ex.Message);
                 return o;
             }
         }

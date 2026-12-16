@@ -227,7 +227,7 @@ namespace LanTransfer
             {
                 string fp = Fingerprint();
                 List<Entry> l = Latest(d.Ip);
-                if (l.Count == 0) return "未测速";
+                if (l.Count == 0) return Lang.T("未测速");
                 StringBuilder sb = new StringBuilder();
                 Entry big = null, small = null;
                 foreach (Entry e in l)
@@ -236,11 +236,11 @@ namespace LanTransfer
                     if (big == null || e.Big > big.Big) big = e;
                     if (small == null || e.Small > small.Small) small = e;
                 }
-                if (big == null) return IsCurrent(d.Ip) ? "全部失败，建议重测" : "环境已变，建议重测";
+                if (big == null) return IsCurrent(d.Ip) ? Lang.T("全部失败，建议重测") : Lang.T("环境已变，建议重测");
                 sb.Append(big.Protocol).Append(" ").Append(big.Big.ToString("0.0")).Append("MB/s");
                 if (small != null && small.Protocol != big.Protocol)
-                    sb.Append(" ｜小文件:").Append(small.Protocol);
-                if (!IsCurrent(d.Ip)) sb.Append("（环境已变，建议重测）");
+                    sb.Append(Lang.T(" ｜小文件:")).Append(small.Protocol);
+                if (!IsCurrent(d.Ip)) sb.Append(Lang.T("（环境已变，建议重测）"));
                 return sb.ToString();
             }
         }
@@ -311,7 +311,7 @@ namespace LanTransfer
             if (rel.Length == 0) return "";
             if (Path.IsPathRooted(rel))
             {
-                error = "不能使用绝对路径或盘符路径";
+                error = Lang.T("不能使用绝对路径或盘符路径");
                 return "";
             }
             string[] parts = rel.Split(new char[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
@@ -320,12 +320,12 @@ namespace LanTransfer
             {
                 if (p == "." || p == "..")
                 {
-                    error = "路径中不能包含 . 或 ..";
+                    error = Lang.T("路径中不能包含 . 或 ..");
                     return "";
                 }
                 if (p.IndexOf(':') >= 0 || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 {
-                    error = "路径中包含非法字符：" + p;
+                    error = Lang.T("路径中包含非法字符：") + p;
                     return "";
                 }
             }
@@ -336,12 +336,12 @@ namespace LanTransfer
         {
             error = "";
             name = (name ?? "").Trim();
-            if (name.Length == 0) { error = "名称不能为空"; return ""; }
+            if (name.Length == 0) { error = Lang.T("名称不能为空"); return ""; }
             if (name == "." || name == ".." || Path.IsPathRooted(name) ||
                 name.IndexOf('\\') >= 0 || name.IndexOf('/') >= 0 ||
                 name.IndexOf(':') >= 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             {
-                error = "名称只能是单个文件夹名，不能包含路径分隔符、盘符或 ..";
+                error = Lang.T("名称只能是单个文件夹名，不能包含路径分隔符、盘符或 ..");
                 return "";
             }
             return name;
@@ -379,6 +379,7 @@ namespace LanTransfer
         public string LastReceiver { get; set; }
         public string ReceiveDir { get; set; }
         public bool TrayTipShown { get; set; }   // 托盘提示只弹一次
+        public string Language { get; set; }
 
         public Cfg()
         {
@@ -392,6 +393,7 @@ namespace LanTransfer
             LastReceiver = "";
             ReceiveDir = "";
             TrayTipShown = false;
+            Language = "";
         }
 
         public static string Dir
@@ -435,6 +437,7 @@ namespace LanTransfer
                         c.LastReceiver = Str(root, "lastreceiver");
                         c.ReceiveDir = Str(root, "receivedir");
                         c.TrayTipShown = Pick(root, "traytipshown") == null ? hadConfig : Bool(root, "traytipshown");
+                        c.Language = Str(root, "language");
 
                         object devs = Pick(root, "devices");
                         if (devs is System.Collections.ArrayList)
@@ -525,7 +528,7 @@ namespace LanTransfer
                     copy.Threads = Threads; copy.Retry = Retry; copy.WaitSec = WaitSec;
                     copy.Conflict = Conflict; copy.SpeedKBps = SpeedKBps;
                     copy.NativeDir = NativeDir; copy.LastReceiver = LastReceiver;
-                    copy.ReceiveDir = ReceiveDir; copy.TrayTipShown = TrayTipShown;
+                    copy.ReceiveDir = ReceiveDir; copy.TrayTipShown = TrayTipShown; copy.Language = Language;
                     copy.Devices = new List<Device>();
                     foreach (Device d in Devices) copy.Devices.Add(d.Clone());
                     // 落盘前加密
@@ -857,7 +860,7 @@ namespace LanTransfer
         public static bool MountEx(string ip, string share, string user, string pwd, out string msg, out string usedShare, Action<string> log)
         {
             usedShare = share;
-            if (IsMounted(ip, share)) { msg = "已连接"; return true; }
+            if (IsMounted(ip, share)) { msg = Lang.T("已连接"); return true; }
 
             Func<string, int> attempt = delegate(string sh)
             {
@@ -867,7 +870,7 @@ namespace LanTransfer
             int code = attempt(share);
             if (code == ERROR_SESSION_CREDENTIAL_CONFLICT)
             {
-                if (log != null) log("检测到已有其它凭据连接（1219），清理旧连接后重试");
+                if (log != null) log(Lang.T("检测到已有其它凭据连接（1219），清理旧连接后重试"));
                 // 先只断目标共享，避免误伤同一台机器上的其它映射
                 DisconnectShare(ip, share);
                 code = attempt(share);
@@ -890,20 +893,20 @@ namespace LanTransfer
                 {
                     if (log != null)
                         log(listedAlt
-                            ? "共享 " + share + " 不可用，自动改用同名共享 " + alt
-                            : "共享 " + share + " 挂载失败，试一次同名共享 " + alt);
+                            ? Lang.T("共享 ") + share + Lang.T(" 不可用，自动改用同名共享 ") + alt
+                            : Lang.T("共享 ") + share + Lang.T(" 挂载失败，试一次同名共享 ") + alt);
                     int code2 = attempt(alt);
                     if (code2 == 0)
                     {
                         usedShare = alt;
-                        msg = "已连接";
+                        msg = Lang.T("已连接");
                         return true;
                     }
                     code = code2;
                 }
             }
 
-            msg = code == 0 ? "已连接" : new Win32Exception(code).Message + "（错误 " + code + "）";
+            msg = code == 0 ? Lang.T("已连接") : new Win32Exception(code).Message + Lang.T("（错误 ") + code + "）";
             return code == 0;
         }
 
@@ -930,7 +933,7 @@ namespace LanTransfer
         public static bool ProbeWrite(string uncRoot, out string msg)
         {
             msg = "";
-            if (string.IsNullOrEmpty(uncRoot)) { msg = "目标路径为空"; return false; }
+            if (string.IsNullOrEmpty(uncRoot)) { msg = Lang.T("目标路径为空"); return false; }
             string probeDir = Path.Combine(uncRoot, ".lt_probe_" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
@@ -961,10 +964,10 @@ namespace LanTransfer
 
             if (!string.IsNullOrEmpty(user) || !string.IsNullOrEmpty(pwd))
             {
-                labels.Add("已保存凭据"); users.Add(user); pwds.Add(pwd);
+                labels.Add(Lang.T("已保存凭据")); users.Add(user); pwds.Add(pwd);
             }
-            labels.Add("当前 Windows 登录身份"); users.Add(""); pwds.Add("");
-            labels.Add("Guest 空密码"); users.Add("Guest"); pwds.Add("");
+            labels.Add(Lang.T("当前 Windows 登录身份")); users.Add(""); pwds.Add("");
+            labels.Add(Lang.T("Guest 空密码")); users.Add("Guest"); pwds.Add("");
 
             int roIndex = -1; string roShare = ""; string roReason = "";
             for (int i = 0; i < labels.Count; i++)
@@ -979,20 +982,20 @@ namespace LanTransfer
                     {
                         usedShare = used;
                         msg = m;
-                        if (i > 0 && log != null) log("[凭据] 用「" + labels[i] + "」连接成功（可写）");
+                        if (i > 0 && log != null) log(Lang.T("[凭据] 用「") + labels[i] + Lang.T("」连接成功（可写）"));
                         return true;
                     }
-                    if (log != null) log("[凭据] 「" + labels[i] + "」能连上但只读：" + wmsg);
+                    if (log != null) log(Lang.T("[凭据] 「") + labels[i] + Lang.T("」能连上但只读：") + wmsg);
                     if (roIndex < 0) { roIndex = i; roShare = used; roReason = wmsg; }
                     Unmount(ip, used);
                     lastTry = labels[i];
                     continue;
                 }
                 lastTry = labels[i];
-                if (log != null) log("[凭据] 「" + labels[i] + "」连接失败：" + NetError.Friendly(m));
+                if (log != null) log(Lang.T("[凭据] 「") + labels[i] + Lang.T("」连接失败：") + NetError.Friendly(m));
                 // 机器本身不可达就不用再换凭据试了
                 bool unreachable = m.Contains("53 ") || m.Contains("51 ") || m.Contains("67 ")
-                    || m.ToLower().Contains("network path") || m.Contains("找不到网络");
+                    || m.ToLower().Contains("network path") || m.Contains(Lang.T("找不到网络"));
                 if (unreachable) break;
                 // 换下一组凭据前清掉可能残留的半截会话
                 Cmd.Run("net", "use \\\\" + ip + " /delete /y", 20);
@@ -1005,13 +1008,13 @@ namespace LanTransfer
                 MountEx(ip, share, users[roIndex], pwds[roIndex], out m2, out used2, null);
                 usedShare = roShare;
                 readOnly = true;
-                msg = "能连上，但没有写入权限：" + roReason + "\n请在目标机开启写权限（关闭“仅来宾”访问、共享权限给到更改/完全控制）。";
+                msg = Lang.T("能连上，但没有写入权限：") + roReason + Lang.T("\n请在目标机开启写权限（关闭“仅来宾”访问、共享权限给到更改/完全控制）。");
                 return false;
             }
 
             msg = labels.Count > 1
-                ? "已自动尝试：已保存凭据、当前 Windows 登录身份、Guest 空密码，均未成功。请手动输入账号密码。"
-                : "连接失败：" + NetError.Friendly(lastTry);
+                ? Lang.T("已自动尝试：已保存凭据、当前 Windows 登录身份、Guest 空密码，均未成功。请手动输入账号密码。")
+                : Lang.T("连接失败：") + NetError.Friendly(lastTry);
             return false;
         }
 
@@ -1150,37 +1153,37 @@ namespace LanTransfer
     {
         public static string Friendly(Exception ex)
         {
-            if (ex == null) return "未知错误";
+            if (ex == null) return Lang.T("未知错误");
             return Friendly(ex.Message);
         }
 
         public static string Friendly(string raw)
         {
-            if (string.IsNullOrEmpty(raw)) return "未知错误";
+            if (string.IsNullOrEmpty(raw)) return Lang.T("未知错误");
             string s = raw;
             string low = s.ToLower();
-            if (s.Contains("1219") || low.Contains("multiple connections") || s.Contains("多重连接"))
-                return "已有其它账号连着这台机器，已自动清理重试；若仍失败，请断开旧连接或重启后再试。";
-            if (s.Contains("1326") || low.Contains("login failure") || low.Contains("登录失败"))
-                return "用户名或密码不正确，请重新输入。";
+            if (s.Contains("1219") || low.Contains("multiple connections") || s.Contains(Lang.T("多重连接")))
+                return Lang.T("已有其它账号连着这台机器，已自动清理重试；若仍失败，请断开旧连接或重启后再试。");
+            if (s.Contains("1326") || low.Contains("login failure") || low.Contains(Lang.T("登录失败")))
+                return Lang.T("用户名或密码不正确，请重新输入。");
             if (s.Contains("1327") || low.Contains("account restricted"))
-                return "账号被限制，无法登录，请检查对方账号权限。";
-            if (s.Contains("53 ") || s.Contains("51 ") || low.Contains("network path not found") || low.Contains("找不到网络路径"))
-                return "找不到对方机器：IP 不对、不在同一网段，或对方已关机、防火墙拦截。";
+                return Lang.T("账号被限制，无法登录，请检查对方账号权限。");
+            if (s.Contains("53 ") || s.Contains("51 ") || low.Contains("network path not found") || low.Contains(Lang.T("找不到网络路径")))
+                return Lang.T("找不到对方机器：IP 不对、不在同一网段，或对方已关机、防火墙拦截。");
             if (low.Contains("timeout") || low.Contains("timed out"))
-                return "连接超时：对方没响应，可能是关机、防火墙拦截或链路太差。";
-            if (low.Contains("refused") || low.Contains("拒绝连接"))
-                return "对方端口拒绝连接：对应服务没开，或端口被防火墙拦截。";
+                return Lang.T("连接超时：对方没响应，可能是关机、防火墙拦截或链路太差。");
+            if (low.Contains("refused") || low.Contains(Lang.T("拒绝连接")))
+                return Lang.T("对方端口拒绝连接：对应服务没开，或端口被防火墙拦截。");
             if (s.Contains("401") || s.Contains("403") || low.Contains("unauthorized") || low.Contains("forbidden"))
-                return "认证失败：账号密码或访问权限不对。";
+                return Lang.T("认证失败：账号密码或访问权限不对。");
             if (low.Contains("not found") || s.Contains("404"))
-                return "远端路径不存在。";
+                return Lang.T("远端路径不存在。");
             if (low.Contains("broken pipe") || low.Contains("connection reset"))
-                return "连接被中断：链路不稳定或对方主动断开，可重试。";
-            if (s.Contains("0x00000005") || low.Contains("access is denied") || s.Contains("拒绝访问"))
-                return "访问被拒绝：当前账号在目标机上没有写入权限（可能是只读共享、仅来宾模式或账号受限）。";
-            if (s.Contains("67 ") || low.Contains("network name cannot be found") || low.Contains("找不到网络名"))
-                return "对方共享名不存在：该共享可能已被关闭，或共享名填写有误。";
+                return Lang.T("连接被中断：链路不稳定或对方主动断开，可重试。");
+            if (s.Contains("0x00000005") || low.Contains("access is denied") || s.Contains(Lang.T("拒绝访问")))
+                return Lang.T("访问被拒绝：当前账号在目标机上没有写入权限（可能是只读共享、仅来宾模式或账号受限）。");
+            if (s.Contains("67 ") || low.Contains("network name cannot be found") || low.Contains(Lang.T("找不到网络名")))
+                return Lang.T("对方共享名不存在：该共享可能已被关闭，或共享名填写有误。");
             return s.Trim();
         }
     }
@@ -1229,12 +1232,12 @@ namespace LanTransfer
 
         public static string Kind(Dictionary<int, bool> ports)
         {
-            if (ports == null) return "未知";
+            if (ports == null) return Lang.T("未知");
             if (ports.ContainsKey(445) && ports[445]) return "Windows/SMB";
             if (ports.ContainsKey(22) && ports[22]) return "Linux/SSH";
             if (ports.ContainsKey(21) && ports[21]) return "FTP";
-            if ((ports.ContainsKey(80) && ports[80]) || (ports.ContainsKey(443) && ports[443])) return "Web/路由器";
-            return "未知";
+            if ((ports.ContainsKey(80) && ports[80]) || (ports.ContainsKey(443) && ports[443])) return Lang.T("Web/路由器");
+            return Lang.T("未知");
         }
 
         public static string OpenPortsText(Dictionary<int, bool> ports)
@@ -1522,7 +1525,7 @@ namespace LanTransfer
                         t.DoneFiles = t.DoneBytes >= t.Size ? 1 : 0;
                         aggDone += t.DoneBytes; aggFiles += t.DoneFiles;
                         if (rc1 == 5) { Result.Stopped = true; break; }
-                        if (rc1 >= 8 && !stopped) { Result.Ok = false; Result.Failed.Add(t.Src); if (Log != null) Log("复制失败：" + t.Src); }
+                        if (rc1 >= 8 && !stopped) { Result.Ok = false; Result.Failed.Add(t.Src); if (Log != null) Log(Lang.T("复制失败：") + t.Src); }
                         continue;
                     }
                     nativeCopy = false;
@@ -1534,8 +1537,8 @@ namespace LanTransfer
                     t.DoneBytes = Math.Max(baseB, endB);
                     t.DoneFiles = Math.Max(baseF, endF);
                     aggDone += t.DoneBytes; aggFiles += t.DoneFiles;
-                    if (rc >= 8 && !stopped) { Result.Ok = false; Result.Failed.Add(t.Src + "（目录）"); }
-                    if (Log != null && rc >= 8) Log("robocopy 退出码 " + rc + "，存在失败项");
+                    if (rc >= 8 && !stopped) { Result.Ok = false; Result.Failed.Add(t.Src + Lang.T("（目录）")); }
+                    if (Log != null && rc >= 8) Log(Lang.T("robocopy 退出码 ") + rc + Lang.T("，存在失败项"));
                 }
                 Result.Elapsed = (DateTime.Now - t0).TotalSeconds;
                 Result.Bytes = aggDone; Result.Files = aggFiles;
@@ -1696,15 +1699,15 @@ namespace LanTransfer
                 if (t.T != null)
                 {
                     if (Log != null)
-                        Log(string.Format("> {0} 复制 {1}（{2}{3}）", t.T.Name, src.Name,
-                            MainForm.Human(total), t.Streams > 1 ? "，分块 " + t.Streams : ""));
+                        Log(string.Format(Lang.T("> {0} 复制 {1}（{2}{3}）"), t.T.Name, src.Name,
+                            MainForm.Human(total), t.Streams > 1 ? Lang.T("，分块 ") + t.Streams : ""));
                     List<ITransport> chain = BuildFailoverChain(t.T);
                     string lastErr = "";
                     for (int ci = 0; ci < chain.Count; ci++)
                     {
                         ITransport tr = chain[ci];
                         if (ci > 0 && Log != null)
-                            Log(string.Format("[换协议] {0} 未能完成，改用 {1} 继续（已写入部分按偏移续传）",
+                            Log(string.Format(Lang.T("[换协议] {0} 未能完成，改用 {1} 继续（已写入部分按偏移续传）"),
                                 chain[ci - 1].Name, tr.Name));
                         CopyOutcome o = FileCopier.CopyFile(tr, t.Src, t.Rel,
                             tr.CanParallel ? t.Streams : 1,
@@ -1714,22 +1717,22 @@ namespace LanTransfer
                         if (o.Canceled) return 5;
                         if (o.Ok)
                         {
-                            if (o.Skipped && Log != null) Log("同名文件已是最新，跳过：" + src.Name);
-                            if (ci > 0 && Log != null) Log("[换协议] 由 " + tr.Name + " 完成传输");
+                            if (o.Skipped && Log != null) Log(Lang.T("同名文件已是最新，跳过：") + src.Name);
+                            if (ci > 0 && Log != null) Log(Lang.T("[换协议] 由 ") + tr.Name + Lang.T(" 完成传输"));
                             Interlocked.Exchange(ref copiedBytes, total);
                             return o.Skipped ? 1 : 0;
                         }
                         lastErr = o.Error;
                         if (Log != null)
-                            Log("[换协议] " + tr.Name + " 失败：" + NetError.Friendly(o.Error));
+                            Log(Lang.T("[换协议] ") + tr.Name + Lang.T(" 失败：") + NetError.Friendly(o.Error));
                         if (stopped) return 5;
                     }
                     if (Log != null && chain.Count > 1)
-                        Log("[换协议] 所有候选协议均失败，该文件记为失败项。" + (lastErr == "" ? "" : "（" + NetError.Friendly(lastErr) + "）"));
+                        Log(Lang.T("[换协议] 所有候选协议均失败，该文件记为失败项。") + (lastErr == "" ? "" : "（" + NetError.Friendly(lastErr) + "）"));
                     return 8;
                 }
 
-                if (Log != null) Log(string.Format("> 复制 {0}（{1}）", src.Name, MainForm.Human(total)));
+                if (Log != null) Log(string.Format(Lang.T("> 复制 {0}（{1}）"), src.Name, MainForm.Human(total)));
                 try { Directory.CreateDirectory(t.Dst); } catch { }
                 string dst = t.DstFile;
 
@@ -1748,14 +1751,14 @@ namespace LanTransfer
                     Math.Abs((dstTime - src.LastWriteTimeUtc).TotalSeconds) <= 2)
                 {
                     Interlocked.Exchange(ref copiedBytes, total);
-                    if (Log != null) Log("同名文件已是最新，跳过：" + src.Name);
+                    if (Log != null) Log(Lang.T("同名文件已是最新，跳过：") + src.Name);
                     return 1;
                 }
 
                 // 目标比源短：从断点续写；其他情况一律从头覆盖
                 long start = (dstExists && existing > 0 && existing < total) ? existing : 0;
                 if (start > 0 && Log != null)
-                    Log(string.Format("断点续传：从 {0} / {1} 继续", MainForm.Human(start), MainForm.Human(total)));
+                    Log(string.Format(Lang.T("断点续传：从 {0} / {1} 继续"), MainForm.Human(start), MainForm.Human(total)));
 
                 using (FileStream fin = new FileStream(t.Src, FileMode.Open, FileAccess.Read,
                            FileShare.Read, 1 << 20, FileOptions.SequentialScan))
@@ -1785,7 +1788,7 @@ namespace LanTransfer
                     }
                     fout.Flush();
                     if (done != total)
-                        throw new Exception(string.Format("源文件读取不完整：{0} / {1} 字节", done, total));
+                        throw new Exception(string.Format(Lang.T("源文件读取不完整：{0} / {1} 字节"), done, total));
                 }
                 try { File.SetLastWriteTimeUtc(dst, src.LastWriteTimeUtc); } catch { }
                 Interlocked.Exchange(ref copiedBytes, total);
@@ -1793,7 +1796,7 @@ namespace LanTransfer
             }
             catch (Exception ex)
             {
-                if (Log != null) Log("复制出错：" + NetError.Friendly(ex));
+                if (Log != null) Log(Lang.T("复制出错：") + NetError.Friendly(ex));
                 return 8;
             }
         }
@@ -1808,7 +1811,7 @@ namespace LanTransfer
             }
             else
             {
-                // 单文件：源给"所在目录 + 文件名"，否则 robocopy 会把文件当目录报 267
+                // 单文件：源给Lang.T("所在目录 + 文件名")，否则 robocopy 会把文件当目录报 267
                 args = string.Format("\"{0}\" \"{1}\" \"{2}\" /MT:{3} /R:{4} /W:{5} /COPY:DAT",
                     Path.GetDirectoryName(t.Src), t.Dst,
                     Path.GetFileName(t.Src), Math.Max(1, Threads), Math.Max(0, Retry), Math.Max(0, WaitSec));
@@ -1913,7 +1916,7 @@ namespace LanTransfer
                 {
                     foreach (string it in items)
                     {
-                        if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                        if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                         if (PathUtil.IsReparsePoint(it)) continue;
                         if (Directory.Exists(it))
                         {
@@ -1935,7 +1938,7 @@ namespace LanTransfer
                 {
                     foreach (string it in items)
                     {
-                        if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                        if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                         if (PathUtil.IsReparsePoint(it)) continue;
                         if (Directory.Exists(it))
                         {
@@ -1971,7 +1974,7 @@ namespace LanTransfer
             {
                 if (PathUtil.IsReparsePoint(f)) continue; // 不打包 junction/symlink 目标
                 any = true;
-                if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                 string arc = rel + "/" + Path.GetFileName(f);
                 AddFile(za, f, arc, isCanceled);
                 done += new FileInfo(f).Length;
@@ -1996,7 +1999,7 @@ namespace LanTransfer
                 int n;
                 while ((n = fs.Read(buf, 0, buf.Length)) > 0)
                 {
-                    if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                    if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                     os.Write(buf, 0, n);
                 }
             }
@@ -2010,7 +2013,7 @@ namespace LanTransfer
             {
                 if (PathUtil.IsReparsePoint(f)) continue;
                 any = true;
-                if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                 AddTarFile(fs, f, rel + "/" + Path.GetFileName(f), isCanceled);
                 done += new FileInfo(f).Length;
                 if (progress != null) progress(done * 100.0 / total);
@@ -2112,7 +2115,7 @@ namespace LanTransfer
                 long left = size;
                 while (left > 0)
                 {
-                    if (isCanceled != null && isCanceled()) throw new Exception("已取消");
+                    if (isCanceled != null && isCanceled()) throw new Exception(Lang.T("已取消"));
                     int want = (int)Math.Min(buf.Length, left);
                     int n = src.Read(buf, 0, want);
                     if (n <= 0) break;
@@ -2199,7 +2202,7 @@ namespace LanTransfer
 
         // 列表统一外观：白底、无边框、隔行淡底、浅蓝选中行、灰字表头
         // 注意：只挂 DrawSubItem（每格自己画），不要再挂 DrawItem 设 DrawDefault=false，
-        // 否则部分列会不刷新（曾出现"大小"列空白）。
+        // 否则部分列会不刷新（曾出现Lang.T("大小")列空白）。
         public static void StyleList(ListView lv)
         {
             lv.BorderStyle = BorderStyle.None;
@@ -2232,7 +2235,7 @@ namespace LanTransfer
             };
         }
 
-        // 用 1 像素宽的 ImageList 把行撑高，让列表更像"卡片"而不是密排表格
+        // 用 1 像素宽的 ImageList 把行撑高，让列表更像Lang.T("卡片")而不是密排表格
         public static void SetRowHeight(ListView lv, int designHeight)
         {
             if (lv == null) return;
@@ -2252,7 +2255,7 @@ namespace LanTransfer
             lv.SmallImageList = il;
             if (old != null) { try { old.Dispose(); } catch { } }
         }
-        // 列宽自适应：按"设计宽度（Tag）"和多倍缩放重算，最后一列吃满余量，
+        // 列宽自适应：按Lang.T("设计宽度（Tag）")和多倍缩放重算，最后一列吃满余量，
         // 目的：不出现横向滚动条，右侧也不露系统灰块。
         public static void FitColumns(ListView lv)
         {
@@ -2484,7 +2487,7 @@ public enum BtnKind { Secondary, Primary, Danger, Ghost }
             TabStop = true;
         }
 
-        // IButtonControl：对话框里当"确定/取消"用时需要
+        // IButtonControl：对话框里当Lang.T("确定/取消")用时需要
         public DialogResult DialogResult
         {
             get { return _dlg; }
@@ -2703,8 +2706,9 @@ public enum BtnKind { Secondary, Primary, Danger, Ghost }
         {
             Trace("ctor:start");
             cfg = Cfg.Load();
+            Lang.Init(cfg.Language);
             Trace("ctor:cfg");
-            Text = "局域网快传  v2.0.3 — 同一局域网内直接传文件";
+            Text = Lang.T("局域网快传  v2.0.3 — 同一局域网内直接传文件");
             Font = new Font("Microsoft YaHei UI", 9F);
             AutoScaleMode = AutoScaleMode.Dpi;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -2718,7 +2722,7 @@ public enum BtnKind { Secondary, Primary, Danger, Ghost }
             Trace("ctor:ui");
             Cfg.SaveFailed += delegate(string msg)
             {
-                try { SafeUi(delegate { AppendLog("配置保存失败：" + msg); }); } catch { }
+                try { SafeUi(delegate { AppendLog(Lang.T("配置保存失败：") + msg); }); } catch { }
             };
             SetupTray();
             try
@@ -3020,7 +3024,7 @@ public enum BtnKind { Secondary, Primary, Danger, Ghost }
                     try
                     {
                         Device d0 = cfg.Devices.Count > 0 ? cfg.Devices[0]
-                            : new Device { Name = "测试设备", Ip = "192.168.31.171", LastShare = "F$" };
+                            : new Device { Name = Lang.T("测试设备"), Ip = "192.168.31.171", LastShare = "F$" };
                         EditDevice(d0);
                         if (lvDev.Items.Count > 0)
                         {
@@ -3068,7 +3072,7 @@ private void BuildUi()
             top.Controls.Add(mark);
 
             Label t1 = titleLabel = new Label();
-            t1.Text = "局域网快传";
+            t1.Text = Lang.T("局域网快传");
             t1.Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold);
             t1.ForeColor = Ui.Ink;
             t1.BackColor = Color.Transparent;
@@ -3077,7 +3081,7 @@ private void BuildUi()
             top.Controls.Add(t1);
 
             Label t2 = subLabel = new Label();
-            t2.Text = "同一局域网里，把文件从这台电脑直接传到那台电脑    ·    SMB / FTP / WebDAV / SFTP，或接收端配对码直连";
+            t2.Text = Lang.T("同一局域网里，把文件从这台电脑直接传到那台电脑    ·    SMB / FTP / WebDAV / SFTP，或接收端配对码直连");
             t2.ForeColor = Ui.Muted;
             t2.BackColor = Color.Transparent;
             t2.AutoSize = true;
@@ -3091,7 +3095,7 @@ private void BuildUi()
 
             FlatButton help = btnHelp = new FlatButton();
             help.Kind = BtnKind.Secondary;
-            help.Text = "使用说明";
+            help.Text = Lang.T("使用说明");
             help.AutoSize = true;
             help.Padding = new Padding(14, 6, 14, 6);
             help.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -3101,26 +3105,27 @@ private void BuildUi()
 
             FlatButton more = btnTopMore = new FlatButton();
             more.Kind = BtnKind.Secondary;
-            more.Text = "更多";
+            more.Text = Lang.T("更多");
             more.ShowCaret = true;
             more.AutoSize = true;
             more.Padding = new Padding(14, 6, 12, 6);
             more.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             more.ShowCaret = true;
             more.Location = new Point(Width - 100, 26);
-            tips.SetToolTip(more, "协议设置、导出诊断包、打包缓存…");
+            tips.SetToolTip(more, Lang.T("协议设置、导出诊断包、打包缓存…"));
             more.Click += delegate
             {
                 ContextMenuStrip m = BuildMenu(new string[][] {
-                    new string[] { "接收文件…", "recv" },
-                    new string[] { "发送到接收端…", "send" },
-                    new string[] { "最近传输…", "recent" },
+                    new string[] { Lang.T("接收文件…"), "recv" },
+                    new string[] { Lang.T("发送到接收端…"), "send" },
+                    new string[] { Lang.T("最近传输…"), "recent" },
                     new string[] { "-", "" },
-                    new string[] { "协议设置…", "proto" },
-                    new string[] { "导出诊断包", "diag" },
-                    new string[] { "打包缓存…", "tmp" },
+                    new string[] { Lang.T("协议设置…"), "proto" },
+                    new string[] { Lang.T("导出诊断包"), "diag" },
+                    new string[] { Lang.T("打包缓存…"), "tmp" },
+                    new string[] { Lang.T("语言") + ": " + Lang.LanguageName(Lang.Current), "lang" },
                     new string[] { "-", "" },
-                    new string[] { "使用说明", "help" }
+                    new string[] { Lang.T("使用说明"), "help" }
                 });
                 m.Show(more, new Point(0, more.Height));
             };
@@ -3165,13 +3170,13 @@ private void BuildUi()
             {
                 tray = new NotifyIcon();
                 tray.Icon = this.Icon != null ? this.Icon : SystemIcons.Application;
-                tray.Text = "局域网快传";
+                tray.Text = Lang.T("局域网快传");
                 ContextMenuStrip m = new ContextMenuStrip();
-                m.Items.Add("显示主界面", null, delegate { ShowFromTray(); });
-                m.Items.Add("接收文件…", null, delegate { ShowFromTray(); ShowReceiverDialog(); });
-                m.Items.Add("最近传输…", null, delegate { ShowFromTray(); ShowRecentDialog(); });
+                m.Items.Add(Lang.T("显示主界面"), null, delegate { ShowFromTray(); });
+                m.Items.Add(Lang.T("接收文件…"), null, delegate { ShowFromTray(); ShowReceiverDialog(); });
+                m.Items.Add(Lang.T("最近传输…"), null, delegate { ShowFromTray(); ShowRecentDialog(); });
                 m.Items.Add(new ToolStripSeparator());
-                m.Items.Add("退出", null, delegate { Application.Exit(); });
+                m.Items.Add(Lang.T("退出"), null, delegate { Application.Exit(); });
                 tray.ContextMenuStrip = m;
                 tray.DoubleClick += delegate { ShowFromTray(); };
                 tray.Visible = true;
@@ -3184,7 +3189,7 @@ private void BuildUi()
                         {
                             cfg.TrayTipShown = true;
                             cfg.Save();
-                            try { tray.ShowBalloonTip(1200, "局域网快传", "仍在后台运行，双击托盘图标可打开。", ToolTipIcon.Info); }
+                            try { tray.ShowBalloonTip(1200, Lang.T("局域网快传"), Lang.T("仍在后台运行，双击托盘图标可打开。"), ToolTipIcon.Info); }
                             catch { }
                         }
                     }
@@ -3222,7 +3227,7 @@ private void BuildUi()
             if (topPanel == null || btnTopMore == null || btnHelp == null) return;
             btnTopMore.Left = topPanel.Width - btnTopMore.Width - 20;
             btnHelp.Left = btnTopMore.Left - btnHelp.Width - 10;
-            // 与左侧"标题 + 副标题"这一整块对齐，而不是与顶栏高度对齐
+            // 与左侧Lang.T("标题 + 副标题")这一整块对齐，而不是与顶栏高度对齐
             int cy;
             if (titleLabel != null && subLabel != null) cy = (titleLabel.Top + subLabel.Bottom) / 2;
             else cy = topPanel.Height / 2;
@@ -3258,6 +3263,7 @@ private void BuildUi()
                         case "bench": RunBench(); break;
                         case "diag": ExportDiagnostics(); break;
                         case "tmp": ShowTmpDialog(); break;
+                        case "lang": ShowLanguageDialog(); break;
                         case "help": ShowHelp(); break;
                         case "all": SelectAll(); break;
                         case "none": lvLocal.SelectedItems.Clear(); UpdateSel(); break;
@@ -3330,7 +3336,7 @@ private void BuildUi()
             hd.Margin = new Padding(0, 0, 0, 8);
 
             Label cap = new Label();
-            cap.Text = "本地文件";
+            cap.Text = Lang.T("本地文件");
             cap.Font = new Font("Microsoft YaHei UI", 11.5F, FontStyle.Bold);
             cap.ForeColor = Ui.Ink;
             cap.AutoSize = true;
@@ -3351,15 +3357,15 @@ private void BuildUi()
             icons.WrapContents = false;
             icons.Margin = new Padding(0);
             icons.Anchor = AnchorStyles.Right;
-            icons.Controls.Add(BarButton("上一级", "回到上一级目录", delegate { GoUpLocal(); }));
-            icons.Controls.Add(BarButton("刷新", "重新读取当前文件夹", delegate { LoadLocal(localPath); }));
-            icons.Controls.Add(CaretButton("更多", "全选、取消勾选、打开文件夹…", delegate
+            icons.Controls.Add(BarButton(Lang.T("上一级"), Lang.T("回到上一级目录"), delegate { GoUpLocal(); }));
+            icons.Controls.Add(BarButton(Lang.T("刷新"), Lang.T("重新读取当前文件夹"), delegate { LoadLocal(localPath); }));
+            icons.Controls.Add(CaretButton(Lang.T("更多"), Lang.T("全选、取消勾选、打开文件夹…"), delegate
             {
                 ContextMenuStrip m = BuildMenu(new string[][] {
-                    new string[] { "全选", "all" },
-                    new string[] { "取消勾选", "none" },
+                    new string[] { Lang.T("全选"), "all" },
+                    new string[] { Lang.T("取消勾选"), "none" },
                     new string[] { "-", "" },
-                    new string[] { "打开文件夹…", "folder" }
+                    new string[] { Lang.T("打开文件夹…"), "folder" }
                 });
                 m.Show(icons, new Point(icons.Width - m.Width + 6, icons.Height));
             }));
@@ -3396,7 +3402,7 @@ private void BuildUi()
             pb2.Controls.Add(txtLocalPath, 1, 0);
 
             FlatButton br = new FlatButton();
-            br.Text = "浏览…";
+            br.Text = Lang.T("浏览…");
             br.AutoSize = true;
             br.Padding = new Padding(12, 4, 12, 4);
             br.Anchor = AnchorStyles.Left;
@@ -3413,9 +3419,9 @@ private void BuildUi()
             lvLocal = MakeListView(true);
             Ui.StyleList(lvLocal);
             Ui.SetRowHeight(lvLocal, 30);
-            lvLocal.Columns.Add("名称", 320, HorizontalAlignment.Left);
-            lvLocal.Columns.Add("大小", 90, HorizontalAlignment.Right);
-            lvLocal.Columns.Add("修改时间", 140, HorizontalAlignment.Left);
+            lvLocal.Columns.Add(Lang.T("名称"), 320, HorizontalAlignment.Left);
+            lvLocal.Columns.Add(Lang.T("大小"), 90, HorizontalAlignment.Right);
+            lvLocal.Columns.Add(Lang.T("修改时间"), 140, HorizontalAlignment.Left);
             lvLocal.DoubleClick += delegate { OpenSelectedLocal(); };
             lvLocal.ItemSelectionChanged += delegate { UpdateSel(); };
             t.Controls.Add(lvLocal, 0, 2);
@@ -3430,7 +3436,7 @@ private void BuildUi()
             ft.Margin = new Padding(0, 10, 0, 0);
 
             lblSel = new Label();
-            lblSel.Text = "未选择";
+            lblSel.Text = Lang.T("未选择");
             lblSel.ForeColor = Ui.Muted;
             lblSel.AutoSize = true;
             lblSel.Anchor = AnchorStyles.Left;
@@ -3438,7 +3444,7 @@ private void BuildUi()
             ft.Controls.Add(lblSel, 0, 0);
 
             Label tip = new Label();
-            tip.Text = "双击进入文件夹";
+            tip.Text = Lang.T("双击进入文件夹");
             tip.ForeColor = Ui.Muted;
             tip.AutoSize = true;
             tip.Anchor = AnchorStyles.Right;
@@ -3479,7 +3485,7 @@ private void BuildUi()
             hd.Margin = new Padding(0, 0, 0, 8);
 
             Label cap = new Label();
-            cap.Text = "目标设备";
+            cap.Text = Lang.T("目标设备");
             cap.Font = new Font("Microsoft YaHei UI", 11.5F, FontStyle.Bold);
             cap.ForeColor = Ui.Ink;
             cap.AutoSize = true;
@@ -3497,37 +3503,37 @@ private void BuildUi()
 
             FlatButton add = new FlatButton();
             add.Kind = BtnKind.Secondary;
-            add.Text = "＋ 添加设备";
+            add.Text = Lang.T("＋ 添加设备");
             add.AutoSize = true;
             add.Padding = new Padding(12, 5, 12, 5);
             add.Margin = new Padding(0, 0, 6, 0);
             add.Anchor = AnchorStyles.Right;
             add.Click += delegate { EditDevice(null); };
-            if (tips != null) tips.SetToolTip(add, "手动填 IP、共享名和账号密码");
+            if (tips != null) tips.SetToolTip(add, Lang.T("手动填 IP、共享名和账号密码"));
             hd.Controls.Add(add, 2, 0);
 
             FlatButton more = new FlatButton();
             more.Kind = BtnKind.Secondary;
-            more.Text = "更多";
+            more.Text = Lang.T("更多");
             more.ShowCaret = true;
             more.AutoSize = true;
             more.Padding = new Padding(12, 5, 12, 5);
             more.Margin = new Padding(0, 0, 0, 0);
             more.Anchor = AnchorStyles.Right;
-            if (tips != null) tips.SetToolTip(more, "扫描局域网、连接 / 断开、编辑凭据、测速选优…");
+            if (tips != null) tips.SetToolTip(more, Lang.T("扫描局域网、连接 / 断开、编辑凭据、测速选优…"));
             more.Click += delegate
             {
                 ContextMenuStrip m = BuildMenu(new string[][] {
-                    new string[] { "扫描局域网", "scan" },
+                    new string[] { Lang.T("扫描局域网"), "scan" },
                     new string[] { "-", "" },
-                    new string[] { "连接 / 打开远端", "connect" },
-                    new string[] { "断开", "disconnect" },
-                    new string[] { "编辑凭据…", "cred" },
-                    new string[] { "测速选优", "bench" },
-                    new string[] { "协议设置…", "proto" },
+                    new string[] { Lang.T("连接 / 打开远端"), "connect" },
+                    new string[] { Lang.T("断开"), "disconnect" },
+                    new string[] { Lang.T("编辑凭据…"), "cred" },
+                    new string[] { Lang.T("测速选优"), "bench" },
+                    new string[] { Lang.T("协议设置…"), "proto" },
                     new string[] { "-", "" },
-                    new string[] { "导出诊断包", "diag" },
-                    new string[] { "打包缓存…", "tmp" }
+                    new string[] { Lang.T("导出诊断包"), "diag" },
+                    new string[] { Lang.T("打包缓存…"), "tmp" }
                 });
                 m.Show(more, new Point(more.Width - m.Width + 8, more.Height));
             };
@@ -3537,12 +3543,12 @@ private void BuildUi()
             lvDev = MakeListView(false);
             Ui.StyleList(lvDev);
             Ui.SetRowHeight(lvDev, 34);
-            lvDev.Columns.Add("设备名", 150, HorizontalAlignment.Left);
-            lvDev.Columns.Add("IP 地址", 118, HorizontalAlignment.Left);
-            lvDev.Columns.Add("共享", 62, HorizontalAlignment.Left);
-            lvDev.Columns.Add("协议", 86, HorizontalAlignment.Left);
-            lvDev.Columns.Add("实测/选用", 130, HorizontalAlignment.Left);
-            lvDev.Columns.Add("状态", 62, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("设备名"), 150, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("IP 地址"), 118, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("共享"), 62, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("协议"), 86, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("实测/选用"), 130, HorizontalAlignment.Left);
+            lvDev.Columns.Add(Lang.T("状态"), 62, HorizontalAlignment.Left);
             lvDev.DoubleClick += delegate { ConnectSelected(true); };
             lvDev.SelectedIndexChanged += delegate { UpdateMountLabel(); };
             t.Controls.Add(lvDev, 0, 1);
@@ -3560,7 +3566,7 @@ private void BuildUi()
             rp.Margin = new Padding(0, 10, 0, 8);
 
             Label l1 = new Label();
-            l1.Text = "目标目录"; l1.AutoSize = true; l1.Anchor = AnchorStyles.Left;
+            l1.Text = Lang.T("目标目录"); l1.AutoSize = true; l1.Anchor = AnchorStyles.Left;
             l1.Margin = new Padding(0, 0, 8, 0);
             rp.Controls.Add(l1, 0, 0);
 
@@ -3571,20 +3577,20 @@ private void BuildUi()
             rp.Controls.Add(txtRemote, 1, 0);
 
             FlatButton rf = new FlatButton();
-            rf.Text = "刷新"; rf.AutoSize = true; rf.Padding = new Padding(12, 4, 12, 4); rf.Anchor = AnchorStyles.Left;
+            rf.Text = Lang.T("刷新"); rf.AutoSize = true; rf.Padding = new Padding(12, 4, 12, 4); rf.Anchor = AnchorStyles.Left;
             rf.Margin = new Padding(0, 2, 6, 2);
             rf.Click += delegate { RefreshRemoteView(); };
-            if (tips != null) tips.SetToolTip(rf, "重新读取目标目录");
+            if (tips != null) tips.SetToolTip(rf, Lang.T("重新读取目标目录"));
             rp.Controls.Add(rf, 2, 0);
 
             FlatButton mk = new FlatButton();
-            mk.Text = "新建文件夹"; mk.AutoSize = true; mk.Padding = new Padding(12, 4, 12, 4); mk.Anchor = AnchorStyles.Left;
+            mk.Text = Lang.T("新建文件夹"); mk.AutoSize = true; mk.Padding = new Padding(12, 4, 12, 4); mk.Anchor = AnchorStyles.Left;
             mk.Margin = new Padding(0, 2, 6, 2);
             mk.Click += delegate { MakeRemoteDir(); };
             rp.Controls.Add(mk, 3, 0);
 
             FlatButton upr = new FlatButton();
-            upr.Text = "上级目录"; upr.AutoSize = true; upr.Padding = new Padding(12, 4, 12, 4); upr.Anchor = AnchorStyles.Left;
+            upr.Text = Lang.T("上级目录"); upr.AutoSize = true; upr.Padding = new Padding(12, 4, 12, 4); upr.Anchor = AnchorStyles.Left;
             upr.Margin = new Padding(0, 2, 0, 2);
             upr.Click += delegate { RemoteUp(); };
             rp.Controls.Add(upr, 4, 0);
@@ -3593,8 +3599,8 @@ private void BuildUi()
             lvRemote = MakeListView(false);
             Ui.StyleList(lvRemote);
             Ui.SetRowHeight(lvRemote, 28);
-            lvRemote.Columns.Add("名称", 330, HorizontalAlignment.Left);
-            lvRemote.Columns.Add("大小", 90, HorizontalAlignment.Right);
+            lvRemote.Columns.Add(Lang.T("名称"), 330, HorizontalAlignment.Left);
+            lvRemote.Columns.Add(Lang.T("大小"), 90, HorizontalAlignment.Right);
             lvRemote.DoubleClick += delegate { OpenSelectedRemote(); };
             t.Controls.Add(lvRemote, 0, 3);
 
@@ -3609,7 +3615,7 @@ private void BuildUi()
             ft.Margin = new Padding(0, 10, 0, 0);
 
             lblMount = new Label();
-            lblMount.Text = "未连接";
+            lblMount.Text = Lang.T("未连接");
             lblMount.ForeColor = Ui.Muted;
             lblMount.AutoSize = true;
             lblMount.Anchor = AnchorStyles.Left;
@@ -3618,12 +3624,12 @@ private void BuildUi()
 
             FlatButton cancelScan = new FlatButton();
             cancelScan.Kind = BtnKind.Secondary;
-            cancelScan.Text = "取消扫描";
+            cancelScan.Text = Lang.T("取消扫描");
             cancelScan.AutoSize = true;
             cancelScan.Padding = new Padding(10, 3, 10, 3);
             cancelScan.Margin = new Padding(0, 0, 8, 0);
             cancelScan.Visible = false;
-            cancelScan.Click += delegate { scanCancel = true; lblScanInfo.Text = "正在停止扫描…"; };
+            cancelScan.Click += delegate { scanCancel = true; lblScanInfo.Text = Lang.T("正在停止扫描…"); };
             btnScanCancel = cancelScan;
             ft.Controls.Add(cancelScan, 1, 0);
 
@@ -3684,7 +3690,7 @@ private void BuildUi()
             left.Anchor = AnchorStyles.Left;
 
             btnStart = new FlatButton();
-            btnStart.Text = "开始传输";
+            btnStart.Text = Lang.T("开始传输");
             btnStart.AutoSize = true;
             btnStart.Kind = BtnKind.Primary;
             btnStart.Font = Ui.FStrong();
@@ -3703,10 +3709,10 @@ private void BuildUi()
             caret.Click += delegate
             {
                 ContextMenuStrip m = BuildMenu(new string[][] {
-                    new string[] { "仅打包（不发）", "pack" },
-                    new string[] { "打开目标目录", "open" },
+                    new string[] { Lang.T("仅打包（不发）"), "pack" },
+                    new string[] { Lang.T("打开目标目录"), "open" },
                     new string[] { "-", "" },
-                    new string[] { "打包缓存…", "tmp" }
+                    new string[] { Lang.T("打包缓存…"), "tmp" }
                 });
                 m.Show(caret, new Point(0, caret.Height));
             };
@@ -3740,7 +3746,7 @@ private void BuildUi()
 
             FlatButton adv = new FlatButton();
             adv.Kind = BtnKind.Ghost;
-            adv.Text = "高级";
+            adv.Text = Lang.T("高级");
             adv.AutoSize = true;
             adv.Padding = new Padding(14, 8, 14, 8);
             adv.Margin = new Padding(0, 1, 8, 0);
@@ -3750,7 +3756,7 @@ private void BuildUi()
 
             btnPause = new FlatButton();
             btnPause.Kind = BtnKind.Ghost;
-            btnPause.Text = "暂停";
+            btnPause.Text = Lang.T("暂停");
             btnPause.AutoSize = true;
             btnPause.Padding = new Padding(14, 8, 14, 8);
             btnPause.Enabled = false;
@@ -3760,7 +3766,7 @@ private void BuildUi()
             r2.Controls.Add(btnPause, 3, 0);
 
             btnStop = new FlatButton();
-            btnStop.Text = "停止";
+            btnStop.Text = Lang.T("停止");
             btnStop.AutoSize = true;
             btnStop.Padding = new Padding(18, 8, 18, 8);
             btnStop.Enabled = false;
@@ -3779,25 +3785,25 @@ private void BuildUi()
             r3.Margin = new Padding(0, 8, 0, 0);
 
             lblSpeed = new Label();
-            lblSpeed.Text = "速度 --"; lblSpeed.AutoSize = true;
+            lblSpeed.Text = Lang.T("速度 --"); lblSpeed.AutoSize = true;
             lblSpeed.ForeColor = Ui.Muted;
             lblSpeed.Margin = new Padding(2, 0, 18, 0);
             r3.Controls.Add(lblSpeed);
 
             lblEta = new Label();
-            lblEta.Text = "剩余 --"; lblEta.AutoSize = true;
+            lblEta.Text = Lang.T("剩余 --"); lblEta.AutoSize = true;
             lblEta.ForeColor = Ui.Muted;
             lblEta.Margin = new Padding(0, 0, 18, 0);
             r3.Controls.Add(lblEta);
 
             lblFiles = new Label();
-            lblFiles.Text = "文件 0 / 0"; lblFiles.AutoSize = true;
+            lblFiles.Text = Lang.T("文件 0 / 0"); lblFiles.AutoSize = true;
             lblFiles.ForeColor = Ui.Muted;
             lblFiles.Margin = new Padding(0, 0, 18, 0);
             r3.Controls.Add(lblFiles);
 
             lblStatus = new Label();
-            lblStatus.Text = "就绪"; lblStatus.AutoSize = true;
+            lblStatus.Text = Lang.T("就绪"); lblStatus.AutoSize = true;
             lblStatus.ForeColor = Ui.Ink2;
             lblStatus.Margin = new Padding(0, 0, 0, 0);
             r3.Controls.Add(lblStatus);
@@ -3833,7 +3839,7 @@ private void BuildUi()
             lhead.Anchor = AnchorStyles.Left;
 
             Label lcap = new Label();
-            lcap.Text = "日志";
+            lcap.Text = Lang.T("日志");
             lcap.Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold);
             lcap.ForeColor = Ui.Ink;
             lcap.AutoSize = true;
@@ -3841,7 +3847,7 @@ private void BuildUi()
             lhead.Controls.Add(lcap);
 
             Label lhint = new Label();
-            lhint.Text = "每次连接、协议切换、失败原因都会记在这里";
+            lhint.Text = Lang.T("每次连接、协议切换、失败原因都会记在这里");
             lhint.ForeColor = Ui.Muted;
             lhint.AutoSize = true;
             lhint.Margin = new Padding(0, 3, 0, 0);
@@ -3851,11 +3857,11 @@ private void BuildUi()
 
             FlatButton clr = new FlatButton();
             clr.Kind = BtnKind.Ghost;
-            clr.Text = "清屏";
+            clr.Text = Lang.T("清屏");
             clr.AutoSize = true;
             clr.Padding = new Padding(10, 4, 10, 4);
             clr.Anchor = AnchorStyles.Right;
-            if (tips != null) tips.SetToolTip(clr, "只清空这里的显示，不删日志文件");
+            if (tips != null) tips.SetToolTip(clr, Lang.T("只清空这里的显示，不删日志文件"));
             clr.Click += delegate { txtLog.Clear(); };
             lh.Controls.Add(clr, 1, 0);
             lt.Controls.Add(lh, 0, 0);
@@ -3873,9 +3879,9 @@ private void BuildUi()
             t.Controls.Add(lg, 0, 1);
 
             // 兼容旧逻辑：仅打包 / 打开目标 的可用状态仍在这两个按钮上维护（不显示，动作走菜单）
-            btnPackOnly = new FlatButton(); btnPackOnly.Text = "仅打包";
-            btnOpenTarget = new FlatButton(); btnOpenTarget.Text = "打开目标";
-            btnTmp = new FlatButton(); btnTmp.Text = "打包缓存";
+            btnPackOnly = new FlatButton(); btnPackOnly.Text = Lang.T("仅打包");
+            btnOpenTarget = new FlatButton(); btnOpenTarget.Text = Lang.T("打开目标");
+            btnTmp = new FlatButton(); btnTmp.Text = Lang.T("打包缓存");
             BuildAdvancedPanel();
         }
 
@@ -3888,10 +3894,10 @@ private void BuildUi()
         private void BuildAdvancedPanel()
         {
             advPanel = new Panel();
-            advPanel.Size = new Size(440, 330);
+            advPanel.Size = new Size(440, 360);
             advPanel.BackColor = Ui.Card;
 
-            Label l1 = new Label(); l1.Text = "线程数"; l1.TextAlign = ContentAlignment.MiddleLeft;
+            Label l1 = new Label(); l1.Text = Lang.T("线程数"); l1.TextAlign = ContentAlignment.MiddleLeft;
             l1.SetBounds(0, 6, 92, 22);
             advPanel.Controls.Add(l1);
             cbThreads = new ComboBox();
@@ -3902,7 +3908,7 @@ private void BuildUi()
             cbThreads.SetBounds(100, 4, 96, 24);
             advPanel.Controls.Add(cbThreads);
 
-            Label l2 = new Label(); l2.Text = "并行流"; l2.TextAlign = ContentAlignment.MiddleLeft;
+            Label l2 = new Label(); l2.Text = Lang.T("并行流"); l2.TextAlign = ContentAlignment.MiddleLeft;
             l2.SetBounds(0, 44, 92, 22);
             advPanel.Controls.Add(l2);
             cbStreams = new ComboBox();
@@ -3912,43 +3918,43 @@ private void BuildUi()
             cbStreams.SetBounds(100, 42, 96, 24);
             advPanel.Controls.Add(cbStreams);
 
-            Label l3 = new Label(); l3.Text = "目标子目录"; l3.TextAlign = ContentAlignment.MiddleLeft;
-            l3.SetBounds(0, 82, 92, 22);
+            Label l3 = new Label(); l3.Text = Lang.T("目标子目录"); l3.TextAlign = ContentAlignment.MiddleLeft;
+            l3.AutoSize = true; l3.SetBounds(0, 82, 110, 22);
             advPanel.Controls.Add(l3);
             txtSubdir = new TextBox();
-            txtSubdir.SetBounds(100, 80, 340, 24);
+            txtSubdir.SetBounds(118, 80, 322, 24);
             advPanel.Controls.Add(txtSubdir);
 
-            Label l4 = new Label(); l4.Text = "打包格式"; l4.TextAlign = ContentAlignment.MiddleLeft;
-            l4.SetBounds(0, 120, 92, 22);
+            Label l4 = new Label(); l4.Text = Lang.T("打包格式"); l4.TextAlign = ContentAlignment.MiddleLeft;
+            l4.AutoSize = true; l4.SetBounds(0, 120, 110, 22);
             advPanel.Controls.Add(l4);
             rbZip = new RadioButton();
-            rbZip.Text = "zip（Win7 可直接解压）";
-            // 默认两个都不勾：勾上才是"要打包"，勾哪个就是打包成哪种格式
-            rbZip.SetBounds(100, 118, 200, 24);
+            rbZip.Text = Lang.T("zip（Win7 可直接解压）");
+            // 默认两个都不勾：勾上才是Lang.T("要打包")，勾哪个就是打包成哪种格式
+            rbZip.SetBounds(118, 118, 170, 24);
             advPanel.Controls.Add(rbZip);
             rbTar = new RadioButton();
-            rbTar.Text = "tar（无压缩更快）";
-            rbTar.SetBounds(300, 118, 140, 24);
+            rbTar.Text = Lang.T("tar（无压缩更快）");
+            rbTar.SetBounds(300, 118, 130, 24);
             advPanel.Controls.Add(rbTar);
 
             Label note = new Label();
-            note.Text = "两个都不勾 = 按原样传文件；勾选后整批打成一个包再传。";
+            note.Text = Lang.T("两个都不勾 = 按原样传文件；勾选后整批打成一个包再传。");
             note.ForeColor = Ui.Muted;
             note.SetBounds(0, 150, 440, 20);
             advPanel.Controls.Add(note);
 
-            Label l5 = new Label(); l5.Text = "同名文件"; l5.TextAlign = ContentAlignment.MiddleLeft;
-            l5.SetBounds(0, 184, 92, 22);
+            Label l5 = new Label(); l5.Text = Lang.T("同名文件"); l5.TextAlign = ContentAlignment.MiddleLeft;
+            l5.AutoSize = true; l5.SetBounds(0, 184, 110, 22);
             advPanel.Controls.Add(l5);
             cbConflict = new ComboBox();
             cbConflict.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbConflict.Items.AddRange(new object[] { "覆盖", "跳过", "自动重命名", "每次询问" });
+            cbConflict.Items.AddRange(new object[] { Lang.T("覆盖"), Lang.T("跳过"), Lang.T("自动重命名"), Lang.T("每次询问") });
             cbConflict.SelectedIndex = Math.Max(0, Math.Min(3, cfg.Conflict));
-            cbConflict.SetBounds(100, 182, 140, 24);
+            cbConflict.SetBounds(118, 182, 130, 24);
             advPanel.Controls.Add(cbConflict);
 
-            Label l6 = new Label(); l6.Text = "限速"; l6.TextAlign = ContentAlignment.MiddleLeft;
+            Label l6 = new Label(); l6.Text = Lang.T("限速"); l6.TextAlign = ContentAlignment.MiddleLeft;
             l6.SetBounds(260, 184, 44, 22);
             advPanel.Controls.Add(l6);
             txtSpeed = new TextBox();
@@ -3960,28 +3966,28 @@ private void BuildUi()
             advPanel.Controls.Add(l6b);
 
             chkNativeDir = new CheckBox();
-            chkNativeDir.Text = "目录也逐文件传（所有协议可用，能暂停/续传，但小文件会慢一些）";
+            chkNativeDir.Text = Lang.T("目录也逐文件传（所有协议可用，能暂停/续传，但小文件会慢一些）");
             chkNativeDir.Checked = cfg.NativeDir;
             chkNativeDir.SetBounds(0, 218, 440, 24);
             advPanel.Controls.Add(chkNativeDir);
 
             Label note2 = new Label();
-            note2.Text = "冲突策略和限速对逐文件传输生效（KB/s，0 = 不限速）；\nSMB 目录不勾逐文件时仍走 robocopy。";
+            note2.Text = Lang.T("冲突策略和限速对逐文件传输生效（KB/s，0 = 不限速）；\nSMB 目录不勾逐文件时仍走 robocopy。");
             note2.ForeColor = Ui.Muted;
-            note2.SetBounds(0, 252, 440, 40);
+            note2.SetBounds(0, 252, 440, 56);
             advPanel.Controls.Add(note2);
 
             Label note3 = new Label();
-            note3.Text = "这些设置会记住，下次不用再调。";
+            note3.Text = Lang.T("这些设置会记住，下次不用再调。");
             note3.ForeColor = Ui.Muted;
-            note3.SetBounds(0, 300, 440, 20);
+            note3.SetBounds(0, 316, 440, 20);
             advPanel.Controls.Add(note3);
         }
 
         private void ShowAdvancedDialog()
         {
             Form f = new Form();
-            f.Text = "传输设置";
+            f.Text = Lang.T("传输设置");
             f.FormBorderStyle = FormBorderStyle.FixedDialog;
             f.MaximizeBox = false;
             f.MinimizeBox = false;
@@ -3989,7 +3995,7 @@ private void BuildUi()
             f.StartPosition = FormStartPosition.CenterParent;
             f.BackColor = Ui.Card;
             f.Font = Font;
-            f.ClientSize = new Size(480, 400);
+            f.ClientSize = new Size(480, 430);
             f.AutoScaleMode = AutoScaleMode.None;
 
             // 暂存旧值，取消时还原
@@ -4007,8 +4013,8 @@ private void BuildUi()
 
             FlatButton ok = new FlatButton();
             ok.Kind = BtnKind.Primary;
-            ok.Text = "保存";
-            ok.SetBounds(272, 350, 88, 34);
+            ok.Text = Lang.T("保存");
+            ok.SetBounds(272, 380, 88, 34);
             ok.Click += delegate
             {
                 try { cfg.Threads = int.Parse(cbThreads.SelectedItem.ToString()); } catch { }
@@ -4023,8 +4029,8 @@ private void BuildUi()
             f.Controls.Add(ok);
 
             FlatButton cancel = new FlatButton();
-            cancel.Text = "取消";
-            cancel.SetBounds(370, 350, 88, 34);
+            cancel.Text = Lang.T("取消");
+            cancel.SetBounds(370, 380, 88, 34);
             cancel.DialogResult = DialogResult.Cancel;
             cancel.Click += delegate { f.Close(); };
             f.Controls.Add(cancel);
@@ -4048,6 +4054,60 @@ private void BuildUi()
             }
             advPanel.Parent = null;
             f.Dispose();
+        }
+
+        private void ShowLanguageDialog()
+        {
+            Form f = new Form();
+            f.Text = Lang.T("语言");
+            f.FormBorderStyle = FormBorderStyle.FixedDialog;
+            f.MaximizeBox = false;
+            f.MinimizeBox = false;
+            f.ShowInTaskbar = false;
+            f.StartPosition = FormStartPosition.CenterParent;
+            f.BackColor = Ui.Card;
+            f.Font = Font;
+            f.ClientSize = new Size(360, 150);
+            f.AutoScaleMode = AutoScaleMode.None;
+
+            Label l = new Label();
+            l.Text = Lang.T("语言：");
+            l.SetBounds(20, 20, 120, 22);
+            f.Controls.Add(l);
+
+            ComboBox cb = new ComboBox();
+            cb.DropDownStyle = ComboBoxStyle.DropDownList;
+            cb.Items.Add("中文");
+            cb.Items.Add("English");
+            cb.SelectedIndex = Lang.Current == Lang.Zh ? 0 : 1;
+            cb.SetBounds(140, 18, 180, 24);
+            f.Controls.Add(cb);
+
+            FlatButton ok = new FlatButton();
+            ok.Kind = BtnKind.Primary;
+            ok.Text = Lang.T("保存");
+            ok.SetBounds(170, 90, 80, 32);
+            ok.Click += delegate
+            {
+                cfg.Language = cb.SelectedIndex == 0 ? Lang.Zh : Lang.En;
+                Lang.SetCurrent(cfg.Language);
+                cfg.Save();
+                f.DialogResult = DialogResult.OK;
+                f.Close();
+                Application.Restart();
+            };
+            f.Controls.Add(ok);
+
+            FlatButton cancel = new FlatButton();
+            cancel.Text = Lang.T("取消");
+            cancel.SetBounds(260, 90, 80, 32);
+            cancel.DialogResult = DialogResult.Cancel;
+            cancel.Click += delegate { f.Close(); };
+            f.Controls.Add(cancel);
+            f.CancelButton = cancel;
+
+            DlgScale(f);
+            f.ShowDialog(this);
         }
 
         private ListView MakeListView(bool multi)
@@ -4084,8 +4144,8 @@ private void BuildUi()
                 if (parent == null) parent = dir;
                 else if (!string.Equals(parent, dir, StringComparison.OrdinalIgnoreCase))
                 {
-                    MessageBox.Show("一次只能拖入同一个文件夹里的内容。\n可以分几次拖，或用“浏览”切换目录。",
-                        "拖入多个位置", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Msg.Show(Lang.T("一次只能拖入同一个文件夹里的内容。\n可以分几次拖，或用“浏览”切换目录。"),
+                        Lang.T("拖入多个位置"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
             }
@@ -4111,7 +4171,7 @@ private void BuildUi()
         {
             if (!Directory.Exists(path))
             {
-                MessageBox.Show("目录不存在：\n" + path);
+                Msg.Show(Lang.T("目录不存在：\n") + path);
                 return;
             }
             localPath = path;
@@ -4138,7 +4198,7 @@ private void BuildUi()
                     catch { }
                 }
             }
-            catch (Exception ex) { MessageBox.Show("无法读取：\n" + ex.Message); }
+            catch (Exception ex) { Msg.Show(Lang.T("无法读取：\n") + ex.Message); }
             dirs.Sort(delegate(DirectoryInfo a, DirectoryInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             files.Sort(delegate(FileInfo a, FileInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             foreach (DirectoryInfo d in dirs)
@@ -4202,12 +4262,12 @@ private void BuildUi()
             selectedItems.Clear();
             foreach (ListViewItem it in lvLocal.SelectedItems) selectedItems.Add((string)it.Tag);
             int gen = ++selGen;                      // 每次选择变化发一个新号，旧的后台统计自动作废
-            if (selectedItems.Count == 0) { lblSel.Text = "未选择"; return; }
+            if (selectedItems.Count == 0) { lblSel.Text = Lang.T("未选择"); return; }
 
             // 体积统计要递归走目录（几十万文件得走好一会儿），一律放后台：
             // 界面上先立刻给出项数，算完再把大小补到后面，绝不阻塞点击。
             List<string> snap = new List<string>(selectedItems);
-            lblSel.Text = string.Format("已选 {0} 项", snap.Count);
+            lblSel.Text = string.Format(Lang.T("已选 {0} 项"), snap.Count);
             Thread th = new Thread(delegate()
             {
                 long total = 0;
@@ -4237,11 +4297,11 @@ private void BuildUi()
                 {
                     if (gen != selGen) return;
                     if (n > 200)
-                        lblSel.Text = string.Format("已选 {0} 项，约 {1}（仅统计前 200 项）", n, Human(totalFinal));
+                        lblSel.Text = string.Format(Lang.T("已选 {0} 项，约 {1}（仅统计前 200 项）"), n, Human(totalFinal));
                     else if (c3)
-                        lblSel.Text = string.Format("已选 {0} 项，已统计 {1}（目录较大没数完，实际更大）", n, Human(totalFinal));
+                        lblSel.Text = string.Format(Lang.T("已选 {0} 项，已统计 {1}（目录较大没数完，实际更大）"), n, Human(totalFinal));
                     else
-                        lblSel.Text = string.Format("已选 {0} 项，约 {1}", n, Human(totalFinal));
+                        lblSel.Text = string.Format(Lang.T("已选 {0} 项，约 {1}"), n, Human(totalFinal));
                 });
             });
             th.IsBackground = true;
@@ -4270,7 +4330,7 @@ private void BuildUi()
                 it.SubItems.Add(d.LastShare ?? "");
                 it.SubItems.Add(d.ProtocolText());
                 it.SubItems.Add(BenchStore.RecommendText(d));
-                it.SubItems.Add("已保存");
+                it.SubItems.Add(Lang.T("已保存"));
                 it.Tag = d;
                 lvDev.Items.Add(it);
             }
@@ -4302,8 +4362,8 @@ private void BuildUi()
             it.SubItems.Add(dev == null ? "" : BenchStore.RecommendText(dev));
             it.SubItems.Add(status);
             it.Tag = dev ?? new Device { Ip = ip, LastShare = share };
-            if (status == "已连接") it.ForeColor = Color.FromArgb(19, 115, 51);
-            else if (status.IndexOf("失败") >= 0) it.ForeColor = Color.FromArgb(179, 38, 30);
+            if (status == Lang.T("已连接")) it.ForeColor = Color.FromArgb(19, 115, 51);
+            else if (status.IndexOf(Lang.T("失败")) >= 0) it.ForeColor = Color.FromArgb(179, 38, 30);
             lvDev.Items.Add(it);
             SetDevCount();
         }
@@ -4312,7 +4372,7 @@ private void BuildUi()
         {
             if (lblDevCount == null) return;
             int n = lvDev.Items.Count;
-            lblDevCount.Text = n == 0 ? "还没有设备，点右上角＋添加" : n + " 台已保存";
+            lblDevCount.Text = n == 0 ? Lang.T("还没有设备，点右上角＋添加") : n + Lang.T(" 台已保存");
         }
 
         private Device SelectedDevice()
@@ -4324,10 +4384,10 @@ private void BuildUi()
         private void UpdateMountLabel()
         {
             Device d = SelectedDevice();
-            if (d == null) { lblMount.Text = "未连接"; return; }
+            if (d == null) { lblMount.Text = Lang.T("未连接"); return; }
             string share = d.LastShare ?? "";
             bool mounted = !string.IsNullOrEmpty(share) && NetUtil.IsMounted(d.Ip, share);
-            lblMount.Text = (mounted ? "已连接 " : "未连接 ") + NetUtil.Unc(d.Ip, share);
+            lblMount.Text = (mounted ? Lang.T("已连接 ") : Lang.T("未连接 ")) + NetUtil.Unc(d.Ip, share);
             lblMount.ForeColor = mounted ? Color.FromArgb(19, 115, 51) : Color.Gray;
         }
 
@@ -4335,12 +4395,12 @@ private void BuildUi()
         {
             if (scanning)
             {
-                lblScanInfo.Text = "正在扫描，请稍候…";
+                lblScanInfo.Text = Lang.T("正在扫描，请稍候…");
                 return;
             }
             scanning = true;
             scanCancel = false;
-            lblScanInfo.Text = "扫描中…";
+            lblScanInfo.Text = Lang.T("扫描中…");
             btnStart.Enabled = false;
             if (btnScanCancel != null) btnScanCancel.Visible = true;
             Thread th = new Thread(delegate()
@@ -4365,8 +4425,8 @@ private void BuildUi()
                             if (dup) continue;
                             Device saved0 = cfg.Find(ip);
                             Device d0 = saved0 ?? new Device { Name = r[1], Ip = ip, LastShare = "" };
-                            d0.Kind = "LanExpress 接收端";
-                            d0.OpenPorts = r.Length > 3 && r[3] != "0" ? "接收端口 " + r[3] : "已安装 LanExpress";
+                            d0.Kind = Lang.T("LanExpress 接收端");
+                            d0.OpenPorts = r.Length > 3 && r[3] != "0" ? Lang.T("接收端口 ") + r[3] : Lang.T("已安装 LanExpress");
                             found.Add(d0);
                         }
                     }
@@ -4374,12 +4434,12 @@ private void BuildUi()
                     if (scanCancel) return;
                     List<HostProbe> probes = PortProbe.ScanSubnet(delegate(int done, int total)
                     {
-                        SafeUi(delegate { lblScanInfo.Text = string.Format("扫描中 {0}/{1}", done, total); });
+                        SafeUi(delegate { lblScanInfo.Text = string.Format(Lang.T("扫描中 {0}/{1}"), done, total); });
                     }, delegate { return scanCancel; });
                     probeCount = probes.Count;
                     if (scanCancel)
                     {
-                        SafeUi(delegate { lblScanInfo.Text = "扫描已取消"; });
+                        SafeUi(delegate { lblScanInfo.Text = Lang.T("扫描已取消"); });
                         return;
                     }
                     foreach (HostProbe hp in probes)
@@ -4409,7 +4469,7 @@ private void BuildUi()
                 catch (Exception ex)
                 {
                     try { MainForm.Trace("scan:error " + ex); } catch { }
-                    SafeUi(delegate { lblScanInfo.Text = "扫描失败：" + ex.Message; });
+                    SafeUi(delegate { lblScanInfo.Text = Lang.T("扫描失败：") + ex.Message; });
                 }
                 finally
                 {
@@ -4435,7 +4495,7 @@ private void BuildUi()
             {
                 bool online;
                 if (onlineMap == null || !onlineMap.TryGetValue(d.Ip, out online)) online = NetUtil.Probe445(d.Ip, 300);
-                string status = online ? "在线" : "离线";
+                string status = online ? Lang.T("在线") : Lang.T("离线");
                 if (!string.IsNullOrEmpty(d.Kind)) status += " · " + d.Kind;
                 AddDeviceRow(d.Name, d.Ip, d.LastShare, status, d);
             }
@@ -4448,9 +4508,9 @@ private void BuildUi()
             }
             if (pick == null && lvDev.Items.Count > 0) pick = lvDev.Items[0];
             if (pick != null) { pick.Selected = true; pick.Focused = true; }
-            lblScanInfo.Text = string.Format("发现 {0} 台设备（含 UDP 快传发现）", found.Count);
+            lblScanInfo.Text = string.Format(Lang.T("发现 {0} 台设备（含 UDP 快传发现）"), found.Count);
             btnStart.Enabled = !transferring;
-            AppendLog(string.Format("扫描完成，发现 {0} 台设备", count));
+            AppendLog(string.Format(Lang.T("扫描完成，发现 {0} 台设备"), count));
         }
 
         // ---------------- 多协议：端点、测速、选优 ----------------
@@ -4482,59 +4542,59 @@ private void BuildUi()
         private void EditProtocols()
         {
             Device d = SelectedDevice();
-            if (d == null) { MessageBox.Show("请先在设备列表中选择一台设备"); return; }
+            if (d == null) { Msg.Show(Lang.T("请先在设备列表中选择一台设备")); return; }
 
             Form f = new Form();
             f.BackColor = Ui.Card;
-            f.Text = "协议端点设置 - " + d.Name;
+            f.Text = Lang.T("协议端点设置 - ") + d.Name;
             f.FormBorderStyle = FormBorderStyle.FixedDialog;
             f.StartPosition = FormStartPosition.CenterParent;
             f.MaximizeBox = false; f.MinimizeBox = false;
-            f.ClientSize = new Size(520, 264);
+            f.ClientSize = new Size(520, 290);
             f.Font = Font;
 
 Label tip = new Label();
-            tip.Text = "同一账号密码，勾选后参与“测速选优”；SMB 始终启用。";
-            tip.ForeColor = Color.Gray; tip.SetBounds(18, 12, 484, 20);
+            tip.Text = Lang.T("同一账号密码，勾选后参与“测速选优”；SMB 始终启用。");
+            tip.ForeColor = Color.Gray; tip.SetBounds(18, 12, 484, 36);
             f.Controls.Add(tip);
 
             int rowY = 42;
             CheckBox cbFtp = new CheckBox(); cbFtp.Text = "FTP / FTPS"; cbFtp.SetBounds(18, rowY, 112, 24);
             cbFtp.Checked = d.UseFtp; f.Controls.Add(cbFtp);
-            Label lf = new Label(); lf.Text = "端口"; lf.TextAlign = ContentAlignment.MiddleLeft;
+            Label lf = new Label(); lf.Text = Lang.T("端口"); lf.TextAlign = ContentAlignment.MiddleLeft;
             lf.SetBounds(138, rowY + 1, 34, 22); f.Controls.Add(lf);
             TextBox tf = new TextBox(); tf.SetBounds(176, rowY, 56, 24); tf.Text = d.FtpPort.ToString(); f.Controls.Add(tf);
             CheckBox cbTls = new CheckBox(); cbTls.Text = "TLS"; cbTls.SetBounds(248, rowY, 62, 24);
             cbTls.Checked = d.FtpTls; f.Controls.Add(cbTls);
-            Label lr1 = new Label(); lr1.Text = "根路径"; lr1.TextAlign = ContentAlignment.MiddleLeft;
+            Label lr1 = new Label(); lr1.Text = Lang.T("根路径"); lr1.TextAlign = ContentAlignment.MiddleLeft;
             lr1.SetBounds(318, rowY + 1, 46, 22); f.Controls.Add(lr1);
             TextBox tr1 = new TextBox(); tr1.SetBounds(366, rowY, 138, 24); tr1.Text = d.FtpRoot ?? ""; f.Controls.Add(tr1);
 
             CheckBox cbSftp = new CheckBox(); cbSftp.Text = "SFTP"; cbSftp.SetBounds(18, rowY + 40, 112, 24);
             cbSftp.Checked = d.UseSftp; f.Controls.Add(cbSftp);
-            Label ls = new Label(); ls.Text = "端口"; ls.TextAlign = ContentAlignment.MiddleLeft;
+            Label ls = new Label(); ls.Text = Lang.T("端口"); ls.TextAlign = ContentAlignment.MiddleLeft;
             ls.SetBounds(138, rowY + 41, 34, 22); f.Controls.Add(ls);
             TextBox tsp = new TextBox(); tsp.SetBounds(176, rowY + 40, 56, 24); tsp.Text = d.SftpPort.ToString(); f.Controls.Add(tsp);
-            Label lr2 = new Label(); lr2.Text = "根路径"; lr2.TextAlign = ContentAlignment.MiddleLeft;
+            Label lr2 = new Label(); lr2.Text = Lang.T("根路径"); lr2.TextAlign = ContentAlignment.MiddleLeft;
             lr2.SetBounds(318, rowY + 41, 46, 22); f.Controls.Add(lr2);
             TextBox tr2 = new TextBox(); tr2.SetBounds(366, rowY + 40, 138, 24); tr2.Text = d.SftpRoot ?? ""; f.Controls.Add(tr2);
 
             CheckBox cbDav = new CheckBox(); cbDav.Text = "WebDAV"; cbDav.SetBounds(18, rowY + 80, 112, 24);
             cbDav.Checked = d.UseDav; f.Controls.Add(cbDav);
-            Label ld = new Label(); ld.Text = "端口"; ld.TextAlign = ContentAlignment.MiddleLeft;
+            Label ld = new Label(); ld.Text = Lang.T("端口"); ld.TextAlign = ContentAlignment.MiddleLeft;
             ld.SetBounds(138, rowY + 81, 34, 22); f.Controls.Add(ld);
             TextBox td = new TextBox(); td.SetBounds(176, rowY + 80, 56, 24); td.Text = d.DavPort.ToString(); f.Controls.Add(td);
-            Label lr3 = new Label(); lr3.Text = "根路径"; lr3.TextAlign = ContentAlignment.MiddleLeft;
+            Label lr3 = new Label(); lr3.Text = Lang.T("根路径"); lr3.TextAlign = ContentAlignment.MiddleLeft;
             lr3.SetBounds(318, rowY + 81, 46, 22); f.Controls.Add(lr3);
             TextBox tr3 = new TextBox(); tr3.SetBounds(366, rowY + 80, 138, 24); tr3.Text = d.DavRoot ?? ""; f.Controls.Add(tr3);
 
             Label note = new Label();
-            note.Text = "说明：端口 443 视为 HTTPS。WebDAV 不支持断点续传，也不参与分块并行。";
-            note.ForeColor = Color.Gray; note.SetBounds(18, 166, 484, 22);
+            note.Text = Lang.T("说明：端口 443 视为 HTTPS。WebDAV 不支持断点续传，也不参与分块并行。");
+            note.ForeColor = Color.Gray; note.SetBounds(18, 166, 484, 44);
             f.Controls.Add(note);
 
-            FlatButton ok = new FlatButton(); ok.Text = "保存"; ok.Kind = BtnKind.Primary; ok.SetBounds(300, 210, 90, 34);
-            FlatButton cancel = new FlatButton(); cancel.Text = "取消"; cancel.SetBounds(400, 210, 90, 34);
+            FlatButton ok = new FlatButton(); ok.Text = Lang.T("保存"); ok.Kind = BtnKind.Primary; ok.SetBounds(300, 232, 90, 34);
+            FlatButton cancel = new FlatButton(); cancel.Text = Lang.T("取消"); cancel.SetBounds(400, 232, 90, 34);
             f.Controls.Add(ok); f.Controls.Add(cancel);
             cancel.Click += delegate { f.Close(); };
             ok.Click += delegate
@@ -4552,7 +4612,7 @@ Label tip = new Label();
                 cfg.Upsert(d);
                 LoadDeviceRows();
                 f.Close();
-                AppendLog("[协议] " + d.Name + " 启用：" + d.ProtocolText() + "（点“测速选优”实测各协议速度）");
+                AppendLog(Lang.T("[协议] ") + d.Name + Lang.T(" 启用：") + d.ProtocolText() + Lang.T("（点“测速选优”实测各协议速度）"));
             };
             DlgScale(f);
             ShotDialog(f, "dlg_proto");
@@ -4562,15 +4622,15 @@ Label tip = new Label();
         private void RunBench()
         {
             Device d = SelectedDevice();
-            if (d == null) { MessageBox.Show("请先在设备列表中选择一台设备"); return; }
+            if (d == null) { Msg.Show(Lang.T("请先在设备列表中选择一台设备")); return; }
             List<ITransport> ts = BuildTransports(d);
-            if (ts.Count == 0) { MessageBox.Show("该设备没有可用端点，请先在“协议设置”里填写共享名或勾选协议"); return; }
+            if (ts.Count == 0) { Msg.Show(Lang.T("该设备没有可用端点，请先在“协议设置”里填写共享名或勾选协议")); return; }
 
-            if (MessageBox.Show("将对 " + d.Name + " 的 " + ts.Count + " 个协议各做一次写入测速（每个约 8MB + 40 个小文件）。\n继续？",
-                    "测速选优", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (Msg.Show(Lang.T("将对 ") + d.Name + Lang.T(" 的 ") + ts.Count + Lang.T(" 个协议各做一次写入测速（每个约 8MB + 40 个小文件）。\n继续？"),
+                    Lang.T("测速选优"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
 
             btnStart.Enabled = false;
-            AppendLog("=== 开始链路体检：" + d.Name + "（" + d.ProtocolText() + "）===");
+            AppendLog(Lang.T("=== 开始链路体检：") + d.Name + "（" + d.ProtocolText() + "）===");
             Thread th = new Thread(delegate()
             {
                 List<BenchResult> list = new List<BenchResult>();
@@ -4587,12 +4647,12 @@ Label tip = new Label();
                     LoadDeviceRows();
                     btnStart.Enabled = !transferring;
                     StringBuilder sb = new StringBuilder();
-                    sb.AppendLine("测速结果：");
+                    sb.AppendLine(Lang.T("测速结果："));
                     foreach (BenchResult r in list) sb.AppendLine("  " + r.Summary());
                     sb.AppendLine();
-                    sb.AppendLine("推荐：" + BenchStore.RecommendText(d));
-                    AppendLog("=== 体检结束 ===");
-                    MessageBox.Show(sb.ToString(), "链路体检", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    sb.AppendLine(Lang.T("推荐：") + BenchStore.RecommendText(d));
+                    AppendLog(Lang.T("=== 体检结束 ==="));
+                    Msg.Show(sb.ToString(), Lang.T("链路体检"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 });
             });
             th.IsBackground = true;
@@ -4602,7 +4662,7 @@ Label tip = new Label();
         private void EditSelectedDevice()
         {
             Device d = SelectedDevice();
-            if (d == null) { MessageBox.Show("请先在设备列表中选择一台设备"); return; }
+            if (d == null) { Msg.Show(Lang.T("请先在设备列表中选择一台设备")); return; }
             EditDevice(d);
         }
 
@@ -4610,56 +4670,56 @@ Label tip = new Label();
         {
             Form f = new Form();
             f.BackColor = Ui.Card;
-            f.Text = "设备凭据";
+            f.Text = Lang.T("设备凭据");
             f.FormBorderStyle = FormBorderStyle.FixedDialog;
             f.StartPosition = FormStartPosition.CenterParent;
             f.MaximizeBox = false; f.MinimizeBox = false;
             f.ClientSize = new Size(430, 266);
             f.Font = Font;
 
-            Label l1 = new Label(); l1.Text = "名称"; l1.SetBounds(16, 20, 90, 20); f.Controls.Add(l1);
+            Label l1 = new Label(); l1.Text = Lang.T("名称"); l1.SetBounds(16, 20, 90, 20); f.Controls.Add(l1);
             TextBox n = new TextBox(); n.SetBounds(110, 16, 290, 24); n.Text = dev == null ? "" : dev.Name; f.Controls.Add(n);
 
-            Label l2 = new Label(); l2.Text = "IP 地址"; l2.SetBounds(16, 56, 90, 20); f.Controls.Add(l2);
+            Label l2 = new Label(); l2.Text = Lang.T("IP 地址"); l2.SetBounds(16, 56, 90, 20); f.Controls.Add(l2);
             TextBox ip = new TextBox(); ip.SetBounds(110, 52, 290, 24); ip.Text = dev == null ? "" : dev.Ip; f.Controls.Add(ip);
 
-            Label l3 = new Label(); l3.Text = "共享名"; l3.SetBounds(16, 92, 90, 20); f.Controls.Add(l3);
+            Label l3 = new Label(); l3.Text = Lang.T("共享名"); l3.SetBounds(16, 92, 90, 20); f.Controls.Add(l3);
             TextBox sh = new TextBox(); sh.SetBounds(110, 88, 290, 24);
             sh.Text = dev == null ? "" : (dev.LastShare ?? "");
             f.Controls.Add(sh);
 
-            Label l4 = new Label(); l4.Text = "用户名"; l4.SetBounds(16, 128, 90, 20); f.Controls.Add(l4);
+            Label l4 = new Label(); l4.Text = Lang.T("用户名"); l4.SetBounds(16, 128, 90, 20); f.Controls.Add(l4);
             TextBox us = new TextBox(); us.SetBounds(110, 124, 290, 24);
             us.Text = dev == null ? "" : (dev.User ?? "");
             f.Controls.Add(us);
 
-            Label l5 = new Label(); l5.Text = "密码"; l5.SetBounds(16, 164, 90, 20); f.Controls.Add(l5);
+            Label l5 = new Label(); l5.Text = Lang.T("密码"); l5.SetBounds(16, 164, 90, 20); f.Controls.Add(l5);
             TextBox pw = new TextBox(); pw.SetBounds(110, 160, 290, 24); pw.UseSystemPasswordChar = true;
             pw.Text = dev == null ? "" : Crypto.Plain(dev);
             f.Controls.Add(pw);
 
             Label tip = new Label();
-            tip.Text = "密码用 Windows DPAPI 加密保存";
+            tip.Text = Lang.T("密码用 Windows DPAPI 加密保存");
             tip.ForeColor = Color.Gray;
             tip.SetBounds(176, 192, 238, 20);
             f.Controls.Add(tip);
             bool resetHostKey = false;
             FlatButton resetKey = new FlatButton();
-            resetKey.Text = "重置 SFTP 指纹";
+            resetKey.Text = Lang.T("重置 SFTP 指纹");
             resetKey.Kind = BtnKind.Secondary;
             resetKey.SetBounds(16, 188, 150, 26);
-            resetKey.Click += delegate { resetHostKey = true; resetKey.Text = "已标记重置"; };
+            resetKey.Click += delegate { resetHostKey = true; resetKey.Text = Lang.T("已标记重置"); };
             f.Controls.Add(resetKey);
 
-            FlatButton ok = new FlatButton(); ok.Text = "保存并连接"; ok.Kind = BtnKind.Primary; ok.SetBounds(200, 220, 110, 32);
-            FlatButton cancel = new FlatButton(); cancel.Text = "取消"; cancel.SetBounds(320, 220, 80, 32);
+            FlatButton ok = new FlatButton(); ok.Text = Lang.T("保存并连接"); ok.Kind = BtnKind.Primary; ok.SetBounds(200, 220, 110, 32);
+            FlatButton cancel = new FlatButton(); cancel.Text = Lang.T("取消"); cancel.SetBounds(320, 220, 80, 32);
             f.Controls.Add(ok); f.Controls.Add(cancel);
             cancel.Click += delegate { f.Close(); };
 
             ok.Click += delegate
             {
                 string ipp = ip.Text.Trim();
-                if (ipp == "") { MessageBox.Show("IP 不能为空", "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                if (ipp == "") { Msg.Show(Lang.T("IP 不能为空"), Lang.T("提示"), MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 Device nd = new Device();
                 nd.Name = n.Text.Trim() == "" ? ipp : n.Text.Trim();
                 nd.Ip = ipp; nd.User = us.Text.Trim(); nd.Pwd = pw.Text;
@@ -4678,10 +4738,10 @@ Label tip = new Label();
                 cfg.Upsert(nd);
                 LoadDeviceRows();
                 f.Close();
-                if (!okc) MessageBox.Show("连接未成功：\n" + NetError.Friendly(msg), "连接失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (!okc) Msg.Show(Lang.T("连接未成功：\n") + NetError.Friendly(msg), Lang.T("连接失败"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 else if (!string.IsNullOrEmpty(nd.LastShare))
                 {
-                    AppendLog("[挂载] " + NetUtil.Unc(ipp, nd.LastShare) + " 成功");
+                    AppendLog(Lang.T("[挂载] ") + NetUtil.Unc(ipp, nd.LastShare) + Lang.T(" 成功"));
                     LoadRemote(NetUtil.Unc(ipp, nd.LastShare));
                     UpdateMountLabel();
                 }
@@ -4694,7 +4754,7 @@ Label tip = new Label();
         private void ConnectSelected(bool openRoot)
         {
             Device d = SelectedDevice();
-            if (d == null) { MessageBox.Show("请先选择一台设备"); return; }
+            if (d == null) { Msg.Show(Lang.T("请先选择一台设备")); return; }
             string share = d.LastShare ?? "";
             if (share == "")
             {
@@ -4709,13 +4769,13 @@ Label tip = new Label();
                 d.LastShare = usedShare;
                 cfg.Upsert(d);
             }
-            AppendLog("[挂载] " + NetUtil.Unc(d.Ip, share) + (ok ? " 成功" : " 失败：" + msg));
+            AppendLog(Lang.T("[挂载] ") + NetUtil.Unc(d.Ip, share) + (ok ? Lang.T(" 成功") : Lang.T(" 失败：") + msg));
             if (ro)
             {
                 // 能连上但只读：允许浏览，但明确告知不能传输
                 UpdateMountLabel();
                 if (openRoot && Directory.Exists(NetUtil.Unc(d.Ip, share))) LoadRemote(NetUtil.Unc(d.Ip, share));
-                MessageBox.Show(msg, "只能读取，无法传输", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(msg, Lang.T("只能读取，无法传输"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (ok)
@@ -4723,17 +4783,17 @@ Label tip = new Label();
                 UpdateMountLabel();
                 if (lvDev.SelectedItems.Count > 0)
                 {
-                    lvDev.SelectedItems[0].SubItems[5].Text = "已连接";
+                    lvDev.SelectedItems[0].SubItems[5].Text = Lang.T("已连接");
                     lvDev.SelectedItems[0].ForeColor = Color.FromArgb(19, 115, 51);
                 }
                 // 早期只读探测：只读共享在连接时就给出提示，不必等到传输
                 string wmsg;
                 if (!NetUtil.ProbeWrite(NetUtil.Unc(d.Ip, share), out wmsg))
-                    AppendLog("[提示] 该共享为只读：" + wmsg);
+                    AppendLog(Lang.T("[提示] 该共享为只读：") + wmsg);
                 if (openRoot) LoadRemote(NetUtil.Unc(d.Ip, share));
                 AutoBench(d);
             }
-            else MessageBox.Show("连接失败：\n" + NetError.Friendly(msg), "连接失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else Msg.Show(Lang.T("连接失败：\n") + NetError.Friendly(msg), Lang.T("连接失败"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         // 连接成功后后台静默体检；已有当前环境有效记录则不重复跑，不弹窗
@@ -4743,7 +4803,7 @@ Label tip = new Label();
             if (BenchStore.IsCurrent(d.Ip)) return;
             List<ITransport> ts = BuildTransports(d);
             if (ts.Count == 0) return;
-            AppendLog("[测速] 后台自动体检链路…");
+            AppendLog(Lang.T("[测速] 后台自动体检链路…"));
             Thread th = new Thread(delegate()
             {
                 List<BenchResult> list = new List<BenchResult>();
@@ -4765,7 +4825,7 @@ Label tip = new Label();
             Device d = SelectedDevice();
             if (d == null) return;
             NetUtil.Unmount(d.Ip, d.LastShare ?? "");
-            if (lvDev.SelectedItems.Count > 0) lvDev.SelectedItems[0].SubItems[5].Text = "已断开";
+            if (lvDev.SelectedItems.Count > 0) lvDev.SelectedItems[0].SubItems[5].Text = Lang.T("已断开");
             UpdateMountLabel();
         }
 
@@ -4777,7 +4837,7 @@ Label tip = new Label();
             path = path.TrimEnd('\\');
             if (path == "" || !Directory.Exists(path))
             {
-                MessageBox.Show("目录不存在或未连接：\n" + path, "无法打开", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("目录不存在或未连接：\n") + path, Lang.T("无法打开"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             remotePath = path;
@@ -4799,7 +4859,7 @@ Label tip = new Label();
                     catch { }
                 }
             }
-            catch (Exception ex) { MessageBox.Show("读取失败：\n" + ex.Message); }
+            catch (Exception ex) { Msg.Show(Lang.T("读取失败：\n") + ex.Message); }
             dirs.Sort(delegate(DirectoryInfo a, DirectoryInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             files.Sort(delegate(FileInfo a, FileInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             foreach (DirectoryInfo d in dirs)
@@ -4862,13 +4922,13 @@ Label tip = new Label();
 
         private void MakeRemoteDir()
         {
-            if (!Directory.Exists(remotePath)) { MessageBox.Show("请先进入一个远端目录"); return; }
-            string name = Prompt("新建文件夹", "文件夹名称：", "");
+            if (!Directory.Exists(remotePath)) { Msg.Show(Lang.T("请先进入一个远端目录")); return; }
+            string name = Prompt(Lang.T("新建文件夹"), Lang.T("文件夹名称："), "");
             string nameError;
             name = PathUtil.SafeLeafName(name, out nameError);
             if (name.Length == 0)
             {
-                if (nameError != "" && nameError != "名称不能为空") MessageBox.Show(nameError, "新建文件夹", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (nameError != "" && nameError != Lang.T("名称不能为空")) Msg.Show(nameError, Lang.T("新建文件夹"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             try
@@ -4876,7 +4936,7 @@ Label tip = new Label();
                 Directory.CreateDirectory(Path.Combine(remotePath, name));
                 LoadRemote(remotePath);
             }
-            catch (Exception ex) { MessageBox.Show("创建失败：\n" + ex.Message); }
+            catch (Exception ex) { Msg.Show(Lang.T("创建失败：\n") + ex.Message); }
         }
 
         // -----------------------------------------------------------------
@@ -4913,32 +4973,32 @@ Label tip = new Label();
             if (ro)
             {
                 // 连得上但只读：直接说清原因，不要让用户再重复输密码
-                AppendLog("[挂载] " + msg);
-                MessageBox.Show(msg, "只能读取，无法传输", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                AppendLog(Lang.T("[挂载] ") + msg);
+                Msg.Show(msg, Lang.T("只能读取，无法传输"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            AppendLog("[挂载] 自动连接失败：" + msg);
+            AppendLog(Lang.T("[挂载] 自动连接失败：") + msg);
 
             // 弹窗补凭据
             Form f = new Form();
             f.BackColor = Ui.Card;
-            f.Text = "需要凭据";
+            f.Text = Lang.T("需要凭据");
             f.FormBorderStyle = FormBorderStyle.FixedDialog;
             f.StartPosition = FormStartPosition.CenterParent;
             f.ClientSize = new Size(420, 200);
             f.MaximizeBox = false; f.MinimizeBox = false;
             f.Font = Font;
             Label l = new Label();
-            l.Text = "连接 " + NetUtil.Unc(ip, share) + " 需要账号密码（已自动尝试过默认方式）";
+            l.Text = Lang.T("连接 ") + NetUtil.Unc(ip, share) + Lang.T(" 需要账号密码（已自动尝试过默认方式）");
             l.SetBounds(16, 14, 390, 20);
             f.Controls.Add(l);
-            Label l2 = new Label(); l2.Text = "用户名"; l2.SetBounds(16, 48, 70, 20); f.Controls.Add(l2);
+            Label l2 = new Label(); l2.Text = Lang.T("用户名"); l2.SetBounds(16, 48, 70, 20); f.Controls.Add(l2);
             TextBox u = new TextBox(); u.SetBounds(92, 44, 300, 24); u.Text = user == "" ? "Administrator" : user; f.Controls.Add(u);
-            Label l3 = new Label(); l3.Text = "密码"; l3.SetBounds(16, 84, 70, 20); f.Controls.Add(l3);
+            Label l3 = new Label(); l3.Text = Lang.T("密码"); l3.SetBounds(16, 84, 70, 20); f.Controls.Add(l3);
             TextBox p = new TextBox(); p.SetBounds(92, 80, 300, 24); p.UseSystemPasswordChar = true; p.Text = pwd; f.Controls.Add(p);
-            Label err = new Label(); err.ForeColor = Color.Firebrick; err.SetBounds(16, 108, 390, 34); err.Text = "请手动输入账号密码后重试"; f.Controls.Add(err);
-            FlatButton ok = new FlatButton(); ok.Text = "连接"; ok.Kind = BtnKind.Primary; ok.SetBounds(230, 150, 76, 30); f.Controls.Add(ok);
-            FlatButton cancel = new FlatButton(); cancel.Text = "取消"; cancel.SetBounds(312, 150, 76, 30); f.Controls.Add(cancel);
+            Label err = new Label(); err.ForeColor = Color.Firebrick; err.SetBounds(16, 108, 390, 34); err.Text = Lang.T("请手动输入账号密码后重试"); f.Controls.Add(err);
+            FlatButton ok = new FlatButton(); ok.Text = Lang.T("连接"); ok.Kind = BtnKind.Primary; ok.SetBounds(230, 150, 76, 30); f.Controls.Add(ok);
+            FlatButton cancel = new FlatButton(); cancel.Text = Lang.T("取消"); cancel.SetBounds(312, 150, 76, 30); f.Controls.Add(cancel);
             bool result = false;
             cancel.Click += delegate { f.Close(); };
             ok.Click += delegate
@@ -4989,7 +5049,7 @@ Label tip = new Label();
         {
             if (!remotePath.StartsWith("\\\\") || !Directory.Exists(remotePath))
             {
-                MessageBox.Show("请先在右侧连接设备并进入目标目录", "缺少目标", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("请先在右侧连接设备并进入目标目录"), Lang.T("缺少目标"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return null;
             }
             string sub = txtSubdir.Text.Trim();
@@ -4997,7 +5057,7 @@ Label tip = new Label();
             sub = PathUtil.NormalizeRelative(sub, out subError);
             if (subError != "")
             {
-                MessageBox.Show("目标子目录不合法：\n" + subError, "目标子目录", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("目标子目录不合法：\n") + subError, Lang.T("目标子目录"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return null;
             }
             string basePath = remotePath;
@@ -5005,7 +5065,7 @@ Label tip = new Label();
             {
                 basePath = Path.Combine(remotePath, sub);
                 try { Directory.CreateDirectory(basePath); }
-                catch (Exception ex) { MessageBox.Show("无法创建目标子目录：\n" + ex.Message); return null; }
+                catch (Exception ex) { Msg.Show(Lang.T("无法创建目标子目录：\n") + ex.Message); return null; }
             }
             return basePath;
         }
@@ -5024,7 +5084,7 @@ Label tip = new Label();
             ITransport use, int streams, ref long bytes, ref int files)
         {
             List<CopyTask> list = new List<CopyTask>();
-            if (use == null) throw new Exception("没有可用的传输协议");
+            if (use == null) throw new Exception(Lang.T("没有可用的传输协议"));
             if (PathUtil.IsReparsePoint(root)) return list; // 选中的根目录本身是 junction，不跟
             string shareBase = ShareRel(remotePath, use);
             string allSub = JoinRel(shareBase, sub);
@@ -5089,7 +5149,7 @@ Label tip = new Label();
             ConflictAction result = ConflictAction.Skip;
             using (Form f = new Form())
             {
-                f.Text = "目标已有同名文件";
+                f.Text = Lang.T("目标已有同名文件");
                 f.FormBorderStyle = FormBorderStyle.FixedDialog;
                 f.MaximizeBox = false; f.MinimizeBox = false;
                 f.StartPosition = FormStartPosition.CenterParent;
@@ -5098,20 +5158,20 @@ Label tip = new Label();
                 f.ClientSize = new Size(470, 176);
 
                 Label l = new Label();
-                l.Text = "目标端已存在：\n" + rel + "\n大小 " + Human(size) + "。要怎么处理？";
+                l.Text = Lang.T("目标端已存在：\n") + rel + Lang.T("\n大小 ") + Human(size) + Lang.T("。要怎么处理？");
                 l.SetBounds(16, 12, 438, 62);
                 f.Controls.Add(l);
 
                 CheckBox all = new CheckBox();
-                all.Text = "本次传输剩余文件都这样处理";
+                all.Text = Lang.T("本次传输剩余文件都这样处理");
                 all.SetBounds(16, 82, 300, 24);
                 f.Controls.Add(all);
 
-                FlatButton over = new FlatButton(); over.Text = "覆盖"; over.Kind = BtnKind.Primary;
+                FlatButton over = new FlatButton(); over.Text = Lang.T("覆盖"); over.Kind = BtnKind.Primary;
                 over.SetBounds(118, 124, 96, 32); f.Controls.Add(over);
-                FlatButton skip = new FlatButton(); skip.Text = "跳过"; skip.Kind = BtnKind.Secondary;
+                FlatButton skip = new FlatButton(); skip.Text = Lang.T("跳过"); skip.Kind = BtnKind.Secondary;
                 skip.SetBounds(224, 124, 96, 32); f.Controls.Add(skip);
-                FlatButton ren = new FlatButton(); ren.Text = "重命名"; ren.Kind = BtnKind.Secondary;
+                FlatButton ren = new FlatButton(); ren.Text = Lang.T("重命名"); ren.Kind = BtnKind.Secondary;
                 ren.SetBounds(330, 124, 96, 32); f.Controls.Add(ren);
 
                 over.Click += delegate { result = ConflictAction.Overwrite; f.Close(); };
@@ -5128,21 +5188,21 @@ Label tip = new Label();
         private void StartTransfer()
         {
             if (transferring) return;
-            if (selectedItems.Count == 0) { MessageBox.Show("请先在左侧选择要传输的文件或文件夹"); return; }
+            if (selectedItems.Count == 0) { Msg.Show(Lang.T("请先在左侧选择要传输的文件或文件夹")); return; }
             SyncRemoteFromUi();
 
             Device dev = DeviceForRemote();
             List<ITransport> pool = BuildTransports(dev);
             if (pool.Count == 0)
             {
-                MessageBox.Show("目标路径没有匹配到已保存的设备，或该设备没有启用任何传输协议。\n请先添加/选择设备，并确认目标目录属于它。", "目标设备不可用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("目标路径没有匹配到已保存的设备，或该设备没有启用任何传输协议。\n请先添加/选择设备，并确认目标目录属于它。"), Lang.T("目标设备不可用"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             string subError;
             string sub = PathUtil.NormalizeRelative(txtSubdir.Text, out subError);
             if (subError != "")
             {
-                MessageBox.Show("目标子目录不合法：\n" + subError, "目标子目录", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("目标子目录不合法：\n") + subError, Lang.T("目标子目录"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -5158,11 +5218,11 @@ Label tip = new Label();
             bool manySmall = fileCount >= 20 && fileBytes / Math.Max(1, fileCount) < 8 * 1024 * 1024;
             if (manySmall)
             {
-                DialogResult dr = MessageBox.Show(
-                    string.Format("检测到 {0} 个小文件（平均 {1}），逐个传输会产生大量往返，通常明显更慢。\n建议先打包成一个压缩包再传输。\n\n当前打包格式：{2}\n\n是＝打包后传输；否＝仍逐个传输。",
+                DialogResult dr = Msg.Show(
+                    string.Format(Lang.T("检测到 {0} 个小文件（平均 {1}），逐个传输会产生大量往返，通常明显更慢。\n建议先打包成一个压缩包再传输。\n\n当前打包格式：{2}\n\n是＝打包后传输；否＝仍逐个传输。"),
                         fileCount, Human(fileBytes / Math.Max(1, fileCount)),
-                        rbTar.Checked ? "tar" : (rbZip.Checked ? "zip" : "未选择（选\"是\"后会请你先选）")),
-                    "传输建议", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                        rbTar.Checked ? "tar" : (rbZip.Checked ? "zip" : Lang.T("未选择（选\"是\"后会请你先选）"))),
+                    Lang.T("传输建议"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (dr == DialogResult.Cancel) return;
                 if (dr == DialogResult.Yes) { DoPack(true); return; }
             }
@@ -5180,14 +5240,14 @@ Label tip = new Label();
             if (use == null && pool.Count > 0) use = pool[0];
             if (use == null)
             {
-                MessageBox.Show("没有可用的传输协议，传输已取消。", "协议不可用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("没有可用的传输协议，传输已取消。"), Lang.T("协议不可用"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (anyDir && !cfg.NativeDir) proto = "SMB";
             if (use is SmbTransport || (anyDir && !cfg.NativeDir))
             {
-                if (!EnsureMounted()) { MessageBox.Show("共享未连接，传输已取消"); return; }
+                if (!EnsureMounted()) { Msg.Show(Lang.T("共享未连接，传输已取消")); return; }
                 // 共享名兜底可能改了 LastShare；按新共享重建通道，避免仍用旧的 F$ 根。
                 dev = DeviceForRemote();
                 pool = BuildTransports(dev);
@@ -5195,7 +5255,7 @@ Label tip = new Label();
                 string wmsg;
                 if (!NetUtil.ProbeWrite(remotePath, out wmsg))
                 {
-                    MessageBox.Show("目标共享为只读，或当前账号没有写入权限：\n" + wmsg, "无写入权限", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Msg.Show(Lang.T("目标共享为只读，或当前账号没有写入权限：\n") + wmsg, Lang.T("无写入权限"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 string target0 = TargetRoot();
@@ -5209,9 +5269,9 @@ Label tip = new Label();
                 try { use.Connect(); if (sub != "") use.MkDir(sub); }
                 catch (Exception ex)
                 {
-                    AppendLog("[协议] " + proto + " 不可用（" + ex.Message + "），回退 SMB");
+                    AppendLog(Lang.T("[协议] ") + proto + Lang.T(" 不可用（") + ex.Message + Lang.T("），回退 SMB"));
                     proto = "SMB";
-                    if (!EnsureMounted()) { MessageBox.Show("共享未连接，传输已取消"); return; }
+                    if (!EnsureMounted()) { Msg.Show(Lang.T("共享未连接，传输已取消")); return; }
                     dev = DeviceForRemote();
                     pool = BuildTransports(dev);
                     string target1 = TargetRoot();
@@ -5233,10 +5293,10 @@ Label tip = new Label();
             }
             if (use == null)
             {
-                MessageBox.Show("当前设备没有可用的 SMB 通道，无法完成这次目录传输。\n请先连接共享，或在设备设置里启用 SMB。", "没有传输通道", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("当前设备没有可用的 SMB 通道，无法完成这次目录传输。\n请先连接共享，或在设备设置里启用 SMB。"), Lang.T("没有传输通道"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            AppendLog("[目标] " + target);
+            AppendLog(Lang.T("[目标] ") + target);
             lastTransferTarget = target;
 
             int streams = 1;
@@ -5255,7 +5315,7 @@ Label tip = new Label();
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show("展开目录失败：\n" + ex.Message, "目录传输", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        Msg.Show(Lang.T("展开目录失败：\n") + ex.Message, Lang.T("目录传输"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
                     continue;
@@ -5285,14 +5345,14 @@ Label tip = new Label();
             cfg.Threads = int.Parse(cbThreads.SelectedItem.ToString());
             if (tasks.Count == 0)
             {
-                MessageBox.Show("目标目录已创建，但选中的目录里没有文件需要传输。", "没有文件", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Msg.Show(Lang.T("目标目录已创建，但选中的目录里没有文件需要传输。"), Lang.T("没有文件"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             cfg.Save();
-            AppendLog("[协议] 本次使用 " + proto + (streams > 1 ? "，并行流 " + streams : ""));
+            AppendLog(Lang.T("[协议] 本次使用 ") + proto + (streams > 1 ? Lang.T("，并行流 ") + streams : ""));
             if (pool.Count > 1 && !anyDir)
-                AppendLog("[协议] 失败自动换协议已启用，候选：" + pool.Count + " 个（按实测速度降序）");
-            lblStatus.Text = "传输中…（" + proto + "）";
+                AppendLog(Lang.T("[协议] 失败自动换协议已启用，候选：") + pool.Count + Lang.T(" 个（按实测速度降序）"));
+            lblStatus.Text = Lang.T("传输中…（") + proto + "）";
             BeginTransfer(tasks, pool, dev == null ? null : dev.Ip, manySmall);
         }
 
@@ -5351,15 +5411,15 @@ Label tip = new Label();
             btnStart.Enabled = false;
             btnStop.Enabled = true;
             btnPause.Enabled = !tasks.Exists(delegate(CopyTask t) { return t.IsDir; }); // robocopy 目录任务无法暂停
-            btnPause.Text = "暂停";
+            btnPause.Text = Lang.T("暂停");
             paused = false;
             btnPackOnly.Enabled = false;
             pb.Value = 0; lblPct.Text = "0.0%";
-            lblStatus.Text = "传输中…";
+            lblStatus.Text = Lang.T("传输中…");
             try { TaskbarProgress.Set(Handle, 0); } catch { }
             long total = 0;
             foreach (CopyTask t in tasks) total += t.Size;
-            AppendLog(string.Format("=== 开始传输 {0} 个任务，共 {1}，线程 {2} ===",
+            AppendLog(string.Format(Lang.T("=== 开始传输 {0} 个任务，共 {1}，线程 {2} ==="),
                 tasks.Count, Human(total), cbThreads.SelectedItem));
             DateTime t0 = DateTime.Now;
 
@@ -5394,23 +5454,23 @@ Label tip = new Label();
             if (packing && !transferring)
             {
                 packCancel = true;
-                lblStatus.Text = "正在停止打包…";
-                AppendLog("用户请求停止打包。已生成的临时文件会在取消后清理。");
+                lblStatus.Text = Lang.T("正在停止打包…");
+                AppendLog(Lang.T("用户请求停止打包。已生成的临时文件会在取消后清理。"));
                 return;
             }
             if (engine != null)
             {
                 paused = false;
                 FlowControl.Paused = false;
-                btnPause.Text = "暂停";
+                btnPause.Text = Lang.T("暂停");
                 engine.Stop();
-                lblStatus.Text = "正在停止…";
-                AppendLog("用户请求停止。已完成的文件保留，再点“开始传输”会自动续传。");
+                lblStatus.Text = Lang.T("正在停止…");
+                AppendLog(Lang.T("用户请求停止。已完成的文件保留，再点“开始传输”会自动续传。"));
             }
             else if (packing)
             {
                 packCancel = true;
-                lblStatus.Text = "正在停止打包…";
+                lblStatus.Text = Lang.T("正在停止打包…");
             }
         }
 
@@ -5419,11 +5479,11 @@ Label tip = new Label();
             if (engine == null || !transferring) return;
             paused = !paused;
             engine.Pause(paused);
-            btnPause.Text = paused ? "继续" : "暂停";
-            lblStatus.Text = paused ? "已暂停（点“继续”恢复）" : "传输中…";
+            btnPause.Text = paused ? Lang.T("继续") : Lang.T("暂停");
+            lblStatus.Text = paused ? Lang.T("已暂停（点“继续”恢复）") : Lang.T("传输中…");
             if (paused) TaskbarProgress.Paused(Handle, pb.Value);
             else TaskbarProgress.Set(Handle, pb.Value);
-            AppendLog(paused ? "用户暂停传输。" : "用户继续传输。");
+            AppendLog(paused ? Lang.T("用户暂停传输。") : Lang.T("用户继续传输。"));
         }
 
         private void ShowProgress(ProgressInfo pi)
@@ -5436,11 +5496,11 @@ Label tip = new Label();
             if (paused) TaskbarProgress.Paused(Handle, (int)Math.Round(shown));
             else TaskbarProgress.Set(Handle, (int)Math.Round(shown));
             lblPct.Text = shown.ToString("0.0") + "%";
-            lblSpeed.Text = "速度：" + Human((long)pi.Speed) + "/s";
-            lblEta.Text = "剩余：" + (pi.Eta > 0 ? Hms(pi.Eta) : "--:--");
-            lblFiles.Text = string.Format("文件：{0} / {1}", pi.DoneFiles, pi.TotalFiles);
+            lblSpeed.Text = Lang.T("速度：") + Human((long)pi.Speed) + "/s";
+            lblEta.Text = Lang.T("剩余：") + (pi.Eta > 0 ? Hms(pi.Eta) : "--:--");
+            lblFiles.Text = string.Format(Lang.T("文件：{0} / {1}"), pi.DoneFiles, pi.TotalFiles);
             if (transferring && !string.IsNullOrEmpty(pi.CurrentName))
-                lblStatus.Text = "传输中… " + pi.CurrentName + (pi.Writing ? "  " + pi.Percent.ToString("0") + "%" : "");
+                lblStatus.Text = Lang.T("传输中… ") + pi.CurrentName + (pi.Writing ? "  " + pi.Percent.ToString("0") + "%" : "");
             if (uiTest) Trace(string.Format("pct {0:0.0}% {1}", shown, pi.CurrentName));
         }
 
@@ -5450,7 +5510,7 @@ Label tip = new Label();
             btnStart.Enabled = true;
             btnStop.Enabled = false;
             btnPause.Enabled = false;
-            btnPause.Text = "暂停";
+            btnPause.Text = Lang.T("暂停");
             paused = false;
             FlowControl.Paused = false;
             btnPackOnly.Enabled = true;
@@ -5458,9 +5518,9 @@ Label tip = new Label();
             else TaskbarProgress.Clear(Handle);
             double elapsed = res.Elapsed > 0 ? res.Elapsed : (DateTime.Now - t0).TotalSeconds;
             long speed = elapsed > 0 ? (long)(res.Bytes / elapsed) : 0;
-            lblStatus.Text = res.Stopped ? "已停止（可再次开始续传）" : (res.Ok ? "完成" : "完成（有失败项）");
-            lblSpeed.Text = "平均：" + Human(speed) + "/s";
-            AppendLog(string.Format("=== 结束：{0}，用时 {1}，平均 {2}/s ===",
+            lblStatus.Text = res.Stopped ? Lang.T("已停止（可再次开始续传）") : (res.Ok ? Lang.T("完成") : Lang.T("完成（有失败项）"));
+            lblSpeed.Text = Lang.T("平均：") + Human(speed) + "/s";
+            AppendLog(string.Format(Lang.T("=== 结束：{0}，用时 {1}，平均 {2}/s ==="),
                 lblStatus.Text, Hms(elapsed), Human(speed)));
             WriteHistory(res, elapsed, speed);
             // 让目标列表立刻反映这次写入的结果；失败/停止也刷新，保留已完成的部分文件。
@@ -5481,18 +5541,18 @@ Label tip = new Label();
                 return;
             }
             if (res.Stopped)
-                MessageBox.Show("已停止。\n已完成的文件会保留，再次点击“开始传输”继续。", "已停止");
+                Msg.Show(Lang.T("已停止。\n已完成的文件会保留，再次点击“开始传输”继续。"), Lang.T("已停止"));
             else if (res.Ok)
-                MessageBox.Show(string.Format("传输完成\n用时 {0}，平均 {1}/s", Hms(elapsed), Human(speed)),
-                    "完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Msg.Show(string.Format(Lang.T("传输完成\n用时 {0}，平均 {1}/s"), Hms(elapsed), Human(speed)),
+                    Lang.T("完成"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             else
             {
                 if (res.Failed.Count > 0 &&
-                    MessageBox.Show("传输结束，有 " + res.Failed.Count + " 个失败项。\n是否导出一份失败清单？", "有失败项",
+                    Msg.Show(Lang.T("传输结束，有 ") + res.Failed.Count + Lang.T(" 个失败项。\n是否导出一份失败清单？"), Lang.T("有失败项"),
                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     ExportFailures(res);
                 else if (res.Failed.Count == 0)
-                    MessageBox.Show("传输结束，但存在失败项，请查看日志。", "有失败项",
+                    Msg.Show(Lang.T("传输结束，但存在失败项，请查看日志。"), Lang.T("有失败项"),
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
@@ -5501,24 +5561,24 @@ Label tip = new Label();
         {
             using (SaveFileDialog d = new SaveFileDialog())
             {
-                d.Title = "导出失败清单";
-                d.Filter = "文本文件|*.txt";
-                d.FileName = "LanExpress-失败清单-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".txt";
+                d.Title = Lang.T("导出失败清单");
+                d.Filter = Lang.T("文本文件|*.txt");
+                d.FileName = Lang.T("LanExpress-失败清单-") + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".txt";
                 d.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     StringBuilder sb = new StringBuilder();
-                    sb.AppendLine("局域网快传 · 失败清单");
-                    sb.AppendLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                    sb.AppendLine("目标：" + (remotePath ?? ""));
-                    sb.AppendLine("失败项：" + res.Failed.Count);
+                    sb.AppendLine(Lang.T("局域网快传 · 失败清单"));
+                    sb.AppendLine(Lang.T("时间：") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    sb.AppendLine(Lang.T("目标：") + (remotePath ?? ""));
+                    sb.AppendLine(Lang.T("失败项：") + res.Failed.Count);
                     sb.AppendLine();
                     foreach (string s in res.Failed) sb.AppendLine(s);
                     File.WriteAllText(d.FileName, sb.ToString(), Encoding.UTF8);
-                    MessageBox.Show("已导出：\n" + d.FileName, "失败清单", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Msg.Show(Lang.T("已导出：\n") + d.FileName, Lang.T("失败清单"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
-                catch (Exception ex) { MessageBox.Show("导出失败：" + ex.Message, "失败清单"); }
+                catch (Exception ex) { Msg.Show(Lang.T("导出失败：") + ex.Message, Lang.T("失败清单")); }
             }
         }
 
@@ -5554,11 +5614,11 @@ Label tip = new Label();
         {
             Trace("recv:dialog-enter");
             string root = string.IsNullOrEmpty(cfg.ReceiveDir)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "LanExpress 接收")
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Lang.T("LanExpress 接收"))
                 : cfg.ReceiveDir;
 
             Form f = new Form();
-            f.Text = "接收文件";
+            f.Text = Lang.T("接收文件");
             f.Icon = this.Icon;
             f.StartPosition = FormStartPosition.CenterParent;
             f.BackColor = Ui.Card;
@@ -5567,7 +5627,7 @@ Label tip = new Label();
             f.MinimizeBox = false;
 
             Label l1 = new Label();
-            l1.Text = "在另一台电脑打开“局域网快传 → 发送到接收端”，输入下面的配对码。";
+            l1.Text = Lang.T("在另一台电脑打开“局域网快传 → 发送到接收端”，输入下面的配对码。");
             l1.SetBounds(20, 16, 580, 22);
             f.Controls.Add(l1);
 
@@ -5583,14 +5643,14 @@ Label tip = new Label();
             addr.SetBounds(20, 100, 580, 44);
             f.Controls.Add(addr);
 
-            Label l2 = new Label(); l2.Text = "保存到"; l2.SetBounds(20, 150, 60, 22);
+            Label l2 = new Label(); l2.Text = Lang.T("保存到"); l2.SetBounds(20, 150, 60, 22);
             f.Controls.Add(l2);
             TextBox save = new TextBox();
             save.Text = root;
             save.SetBounds(84, 148, 430, 24);
             f.Controls.Add(save);
             FlatButton browse = new FlatButton();
-            browse.Text = "更改";
+            browse.Text = Lang.T("更改");
             browse.SetBounds(522, 146, 78, 28);
             f.Controls.Add(browse);
 
@@ -5603,12 +5663,12 @@ Label tip = new Label();
             f.Controls.Add(log);
 
             FlatButton open = new FlatButton();
-            open.Text = "打开文件夹";
+            open.Text = Lang.T("打开文件夹");
             open.SetBounds(20, 458, 110, 36);
             f.Controls.Add(open);
             FlatButton close = new FlatButton();
             close.Kind = BtnKind.Primary;
-            close.Text = "停止并关闭";
+            close.Text = Lang.T("停止并关闭");
             close.SetBounds(470, 458, 130, 36);
             f.Controls.Add(close);
 
@@ -5626,7 +5686,7 @@ Label tip = new Label();
             string err;
             if (!srv.Start(out err))
             {
-                MessageBox.Show(err, "接收文件", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(err, Lang.T("接收文件"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 if (receiverServer == srv) receiverServer = null;
                 f.Dispose();
                 return;
@@ -5635,23 +5695,23 @@ Label tip = new Label();
             List<string> ips = LocalIPv4List();
             StringBuilder sb = new StringBuilder();
             foreach (string ip in ips) sb.Append("http://" + ip + ":" + srv.Port + "    ");
-            if (sb.Length == 0) sb.Append("没有检测到局域网 IPv4 地址");
-            addr.Text = "本机地址（同一局域网可访问）：" + sb.ToString();
-            addLog("等待发送… 端口 " + srv.Port + "，配对码 " + srv.Code);
-            addLog("提示：Windows 防火墙弹窗时请点“允许访问”。");
+            if (sb.Length == 0) sb.Append(Lang.T("没有检测到局域网 IPv4 地址"));
+            addr.Text = Lang.T("本机地址（同一局域网可访问）：") + sb.ToString();
+            addLog(Lang.T("等待发送… 端口 ") + srv.Port + Lang.T("，配对码 ") + srv.Code);
+            addLog(Lang.T("提示：Windows 防火墙弹窗时请点“允许访问”。"));
 
             browse.Click += delegate
             {
                 using (FolderBrowserDialog d = new FolderBrowserDialog())
                 {
-                    d.Description = "选择接收文件保存到哪个文件夹";
+                    d.Description = Lang.T("选择接收文件保存到哪个文件夹");
                     if (d.ShowDialog(f) == DialogResult.OK)
                     {
                         save.Text = d.SelectedPath;
                         srv.SaveRoot = d.SelectedPath;
                         try { Directory.CreateDirectory(d.SelectedPath); } catch { }
                         cfg.ReceiveDir = d.SelectedPath; cfg.Save();
-                        addLog("保存目录改为：" + d.SelectedPath);
+                        addLog(Lang.T("保存目录改为：") + d.SelectedPath);
                     }
                 }
             };
@@ -5660,7 +5720,7 @@ Label tip = new Label();
                 string p = save.Text.Trim();
                 if (p.Length == 0) return;
                 try { Directory.CreateDirectory(p); srv.SaveRoot = p; cfg.ReceiveDir = p; cfg.Save(); }
-                catch (Exception ex) { MessageBox.Show("目录不可用：" + ex.Message); }
+                catch (Exception ex) { Msg.Show(Lang.T("目录不可用：") + ex.Message); }
             };
             open.Click += delegate
             {
@@ -5704,7 +5764,7 @@ Label tip = new Label();
         {
             if (selectedItems.Count == 0)
             {
-                MessageBox.Show("先在左边选中要发送的文件或文件夹。", "发送到接收端");
+                Msg.Show(Lang.T("先在左边选中要发送的文件或文件夹。"), Lang.T("发送到接收端"));
                 return;
             }
 
@@ -5733,12 +5793,12 @@ Label tip = new Label();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "发送到接收端");
+                Msg.Show(ex.Message, Lang.T("发送到接收端"));
                 return;
             }
 
             Form f = new Form();
-            f.Text = "发送到接收端";
+            f.Text = Lang.T("发送到接收端");
             f.Icon = this.Icon;
             f.StartPosition = FormStartPosition.CenterParent;
             f.BackColor = Ui.Card;
@@ -5746,11 +5806,11 @@ Label tip = new Label();
             f.ClientSize = new Size(600, 460);
             f.MinimizeBox = false;
 
-            Label l1 = new Label(); l1.Text = "接收端 IP"; l1.SetBounds(20, 22, 80, 22); f.Controls.Add(l1);
+            Label l1 = new Label(); l1.Text = Lang.T("接收端 IP"); l1.SetBounds(20, 22, 80, 22); f.Controls.Add(l1);
             TextBox host = new TextBox(); host.SetBounds(104, 20, 220, 24); f.Controls.Add(host);
-            Label l2 = new Label(); l2.Text = "端口"; l2.SetBounds(340, 22, 44, 22); f.Controls.Add(l2);
+            Label l2 = new Label(); l2.Text = Lang.T("端口"); l2.SetBounds(340, 22, 44, 22); f.Controls.Add(l2);
             TextBox port = new TextBox(); port.SetBounds(386, 20, 70, 24); port.Text = "50515"; f.Controls.Add(port);
-            Label l3 = new Label(); l3.Text = "配对码"; l3.SetBounds(20, 62, 80, 22); f.Controls.Add(l3);
+            Label l3 = new Label(); l3.Text = Lang.T("配对码"); l3.SetBounds(20, 62, 80, 22); f.Controls.Add(l3);
             TextBox code = new TextBox(); code.SetBounds(104, 60, 120, 24); f.Controls.Add(code);
 
             string last = cfg.LastReceiver ?? "";
@@ -5763,7 +5823,7 @@ Label tip = new Label();
 
             Label info = new Label();
             info.ForeColor = Ui.Muted;
-            info.Text = "共 " + files.Count + " 个文件、" + dirs.Count + " 个目录，" + Human(total);
+            info.Text = Lang.T("共 ") + files.Count + Lang.T(" 个文件、") + dirs.Count + Lang.T(" 个目录，") + Human(total);
             info.SetBounds(240, 62, 340, 22);
             f.Controls.Add(info);
 
@@ -5787,11 +5847,11 @@ Label tip = new Label();
 
             FlatButton send = new FlatButton();
             send.Kind = BtnKind.Primary;
-            send.Text = "开始发送";
+            send.Text = Lang.T("开始发送");
             send.SetBounds(340, 400, 110, 38);
             f.Controls.Add(send);
             FlatButton cancel = new FlatButton();
-            cancel.Text = "取消";
+            cancel.Text = Lang.T("取消");
             cancel.SetBounds(460, 400, 90, 38);
             f.Controls.Add(cancel);
 
@@ -5810,13 +5870,13 @@ Label tip = new Label();
                 int p;
                 if (h.Length == 0 || !int.TryParse(port.Text.Trim(), out p) || code.Text.Trim().Length == 0)
                 {
-                    MessageBox.Show("请填写接收端 IP、端口和配对码。", "发送到接收端");
+                    Msg.Show(Lang.T("请填写接收端 IP、端口和配对码。"), Lang.T("发送到接收端"));
                     return;
                 }
                 sending = true;
                 canceled = false;
                 send.Enabled = false;
-                cancel.Text = "停止";
+                cancel.Text = Lang.T("停止");
                 // 后台线程绝不能直接读 WinForms 控件；先把值取到局部变量。
                 string targetHost = h;
                 int targetPort = p;
@@ -5827,18 +5887,18 @@ Label tip = new Label();
                 Thread th = new Thread(delegate()
                 {
                     string err;
-                    addLog("正在连接 " + targetHost + ":" + targetPort + " …");
+                    addLog(Lang.T("正在连接 ") + targetHost + ":" + targetPort + " …");
                     if (!LanSender.Ping(targetHost, targetPort, targetCode, out err))
                     {
-                        addLog("连接失败：" + err);
-                        ui(delegate { sending = false; send.Enabled = true; cancel.Text = "取消"; MessageBox.Show(f, "连接失败：\n" + err, "发送到接收端"); });
+                        addLog(Lang.T("连接失败：") + err);
+                        ui(delegate { sending = false; send.Enabled = true; cancel.Text = Lang.T("取消"); Msg.Show(f, Lang.T("连接失败：\n") + err, Lang.T("发送到接收端")); });
                         return;
                     }
-                    addLog("连接成功，开始发送。");
+                    addLog(Lang.T("连接成功，开始发送。"));
                     foreach (string d in dirs)
                     {
                         if (canceled) break;
-                        if (!LanSender.MkDir(targetHost, targetPort, targetCode, d, out err)) addLog("建目录失败：" + d + "（" + err + "）");
+                        if (!LanSender.MkDir(targetHost, targetPort, targetCode, d, out err)) addLog(Lang.T("建目录失败：") + d + "（" + err + "）");
                     }
                     long done = 0;
                     int ok = 0, fail = 0;
@@ -5859,12 +5919,12 @@ Label tip = new Label();
                             long actual = sent > 0 ? sent : fileLen;
                             done = Math.Min(total, before + Math.Max(0, actual));
                             ok++;
-                            addLog("已发送：" + rel);
+                            addLog(Lang.T("已发送：") + rel);
                         }
                         else
                         {
                             fail++;
-                            addLog("失败：" + rel + "（" + err + "）");
+                            addLog(Lang.T("失败：") + rel + "（" + err + "）");
                             if (canceled) break;
                         }
                         ui(delegate { bar.Value = total <= 0 ? 1000 : (int)Math.Min(1000, done * 1000 / total); pct.Text = (total <= 0 ? "100" : Math.Min(100, done * 100 / total).ToString("0")) + "%"; });
@@ -5873,13 +5933,13 @@ Label tip = new Label();
                     {
                         sending = false;
                         send.Enabled = true;
-                        cancel.Text = "关闭";
+                        cancel.Text = Lang.T("关闭");
                         int shown = total <= 0 ? 100 : (int)Math.Min(100, done * 100 / total);
                         bar.Value = total <= 0 ? 1000 : (int)Math.Min(1000, done * 1000 / total);
-                        pct.Text = canceled ? (shown.ToString("0") + "%（已停止）") : (fail > 0 ? shown.ToString("0") + "%（有失败）" : "100%");
-                        addLog("结束：成功 " + ok + "，失败 " + fail + (canceled ? "，已停止" : ""));
-                        if (fail == 0 && !canceled) MessageBox.Show(f, "发送完成，共 " + ok + " 个文件。", "发送到接收端");
-                        else if (!canceled) MessageBox.Show(f, "发送结束：成功 " + ok + " 个，失败 " + fail + " 个。\n失败项已保留在列表中，可修正后重试。", "发送到接收端", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        pct.Text = canceled ? (shown.ToString("0") + Lang.T("%（已停止）")) : (fail > 0 ? shown.ToString("0") + Lang.T("%（有失败）") : "100%");
+                        addLog(Lang.T("结束：成功 ") + ok + Lang.T("，失败 ") + fail + (canceled ? Lang.T("，已停止") : ""));
+                        if (fail == 0 && !canceled) Msg.Show(f, Lang.T("发送完成，共 ") + ok + Lang.T(" 个文件。"), Lang.T("发送到接收端"));
+                        else if (!canceled) Msg.Show(f, Lang.T("发送结束：成功 ") + ok + Lang.T(" 个，失败 ") + fail + Lang.T(" 个。\n失败项已保留在列表中，可修正后重试。"), Lang.T("发送到接收端"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     });
                 });
                 th.IsBackground = true;
@@ -5887,14 +5947,14 @@ Label tip = new Label();
             };
             cancel.Click += delegate
             {
-                if (sending) { canceled = true; addLog("正在停止…"); }
+                if (sending) { canceled = true; addLog(Lang.T("正在停止…")); }
                 else f.Close();
             };
             f.FormClosing += delegate(object s, FormClosingEventArgs e)
             {
                 if (sending)
                 {
-                    if (MessageBox.Show(f, "仍在发送，确定停止并关闭？", "发送到接收端", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    if (Msg.Show(f, Lang.T("仍在发送，确定停止并关闭？"), Lang.T("发送到接收端"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     { e.Cancel = true; return; }
                     canceled = true;
                 }
@@ -5926,7 +5986,7 @@ Label tip = new Label();
             }
             catch (Exception ex)
             {
-                throw new IOException("读取目录失败：" + dir + "（" + ex.Message + "）");
+                throw new IOException(Lang.T("读取目录失败：") + dir + "（" + ex.Message + "）");
             }
         }
 
@@ -5956,7 +6016,7 @@ Label tip = new Label();
 
             using (Form f = new Form())
             {
-                f.Text = "最近传输";
+                f.Text = Lang.T("最近传输");
                 f.StartPosition = FormStartPosition.CenterParent;
                 f.BackColor = Ui.Card;
                 f.Font = Font;
@@ -5965,11 +6025,11 @@ Label tip = new Label();
 
                 ListView lv = MakeListView(false);
                 lv.SetBounds(14, 14, 732, 330);
-                lv.Columns.Add("时间", 150);
-                lv.Columns.Add("结果", 70);
-                lv.Columns.Add("文件", 60);
-                lv.Columns.Add("大小", 90);
-                lv.Columns.Add("目标", 340);
+                lv.Columns.Add(Lang.T("时间"), 150);
+                lv.Columns.Add(Lang.T("结果"), 70);
+                lv.Columns.Add(Lang.T("文件"), 60);
+                lv.Columns.Add(Lang.T("大小"), 90);
+                lv.Columns.Add(Lang.T("目标"), 340);
                 f.Controls.Add(lv);
 
                 for (int i = rows.Count - 1; i >= 0; i--)
@@ -5986,7 +6046,7 @@ Label tip = new Label();
                     if (d.ContainsKey("bytes")) long.TryParse(Convert.ToString(d["bytes"]), out bytes);
                     string target = d.ContainsKey("target") ? Convert.ToString(d["target"]) : "";
                     ListViewItem it = new ListViewItem(time);
-                    it.SubItems.Add(stopped ? "已停止" : (ok ? "完成" : "有失败"));
+                    it.SubItems.Add(stopped ? Lang.T("已停止") : (ok ? Lang.T("完成") : Lang.T("有失败")));
                     it.SubItems.Add(files.ToString());
                     it.SubItems.Add(Human(bytes));
                     it.SubItems.Add(target);
@@ -5996,24 +6056,24 @@ Label tip = new Label();
 
                 FlatButton load = new FlatButton();
                 load.Kind = BtnKind.Primary;
-                load.Text = "载入这次选择";
+                load.Text = Lang.T("载入这次选择");
                 load.SetBounds(520, 360, 130, 36);
                 f.Controls.Add(load);
                 FlatButton close = new FlatButton();
-                close.Text = "关闭";
+                close.Text = Lang.T("关闭");
                 close.SetBounds(660, 360, 86, 36);
                 close.Click += delegate { f.Close(); };
                 f.Controls.Add(close);
 
                 load.Click += delegate
                 {
-                    if (lv.SelectedItems.Count == 0) { MessageBox.Show("先选一条记录"); return; }
+                    if (lv.SelectedItems.Count == 0) { Msg.Show(Lang.T("先选一条记录")); return; }
                     Dictionary<string, object> d = (Dictionary<string, object>)lv.SelectedItems[0].Tag;
                     List<string> items = new List<string>();
                     if (d.ContainsKey("items") && d["items"] is System.Collections.ArrayList)
                         foreach (object o in (System.Collections.ArrayList)d["items"]) items.Add(Convert.ToString(o));
                     items.RemoveAll(delegate(string p) { return !File.Exists(p) && !Directory.Exists(p); });
-                    if (items.Count == 0) { MessageBox.Show("这条记录里的文件已经不在了。"); return; }
+                    if (items.Count == 0) { Msg.Show(Lang.T("这条记录里的文件已经不在了。")); return; }
                     HandleDroppedPaths(items.ToArray());
                     if (d.ContainsKey("target")) { remotePath = Convert.ToString(d["target"]); if (txtRemote != null) txtRemote.Text = remotePath; }
                     string ip = d.ContainsKey("device") ? Convert.ToString(d["device"]) : "";
@@ -6023,7 +6083,7 @@ Label tip = new Label();
                         if (dv != null && dv.Ip == ip) { it.Selected = true; break; }
                     }
                     f.Close();
-                    lblStatus.Text = "已载入上次选择，点“开始传输”即可重传";
+                    lblStatus.Text = Lang.T("已载入上次选择，点“开始传输”即可重传");
                 };
 
                 DlgScale(f);
@@ -6037,11 +6097,11 @@ Label tip = new Label();
         private void DoPack(bool thenTransfer)
         {
             if (transferring) return;
-            if (selectedItems.Count == 0) { MessageBox.Show("请先在左侧选择要打包的文件或文件夹"); return; }
+            if (selectedItems.Count == 0) { Msg.Show(Lang.T("请先在左侧选择要打包的文件或文件夹")); return; }
             if (!rbZip.Checked && !rbTar.Checked)
             {
-                MessageBox.Show("请先选择打包格式：勾选「打包为 zip」或「打包为 tar」。\n\n两项都不勾＝不打包。",
-                    "还没选打包格式", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Msg.Show(Lang.T("请先选择打包格式：勾选「打包为 zip」或「打包为 tar」。\n\n两项都不勾＝不打包。"),
+                    Lang.T("还没选打包格式"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -6050,7 +6110,7 @@ Label tip = new Label();
             {
                 SyncRemoteFromUi();
                 // 先挂载再取目标根：目标路径的共享名可能被“共享名兜底”改写。
-                if (!EnsureMounted()) { MessageBox.Show("共享未连接，已取消"); return; }
+                if (!EnsureMounted()) { Msg.Show(Lang.T("共享未连接，已取消")); return; }
                 target = TargetRoot();
                 if (target == null) return;
             }
@@ -6059,15 +6119,15 @@ Label tip = new Label();
             string packSub = PathUtil.NormalizeRelative(txtSubdir.Text, out packSubError);
             if (packSubError != "")
             {
-                MessageBox.Show("目标子目录不合法：\n" + packSubError, "目标子目录", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Msg.Show(Lang.T("目标子目录不合法：\n") + packSubError, Lang.T("目标子目录"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             packing = true;
             packCancel = false;
             transferring = true;
             btnStart.Enabled = false; btnStop.Enabled = true; btnPackOnly.Enabled = false;
-            pb.Value = 0; lblStatus.Text = "打包中…";
-            AppendLog(string.Format("=== 开始打包 {0} 项 -> {1} ===", selectedItems.Count, fmt));
+            pb.Value = 0; lblStatus.Text = Lang.T("打包中…");
+            AppendLog(string.Format(Lang.T("=== 开始打包 {0} 项 -> {1} ==="), selectedItems.Count, fmt));
 
             List<string> items = new List<string>(selectedItems);
             string localTarget = target;
@@ -6085,7 +6145,7 @@ Label tip = new Label();
                         delegate { return packCancel; });
                     lastArchive = archive;
                     long sz = new FileInfo(archive).Length;
-                    SafeUi(delegate { AppendLog("[打包] 完成：" + archive + "（" + Human(sz) + "）"); });
+                    SafeUi(delegate { AppendLog(Lang.T("[打包] 完成：") + archive + "（" + Human(sz) + "）"); });
                     if (localTarget != null)
                     {
                         if (packUse == null)
@@ -6094,8 +6154,8 @@ Label tip = new Label();
                             {
                                 packing = false;
                                 transferring = false; btnStart.Enabled = true; btnStop.Enabled = false; btnPackOnly.Enabled = true;
-                                lblStatus.Text = "打包完成（未发送）";
-                                MessageBox.Show("压缩包已生成，但当前设备没有可用的传输协议，未发送到目标。\n\n" + archive);
+                                lblStatus.Text = Lang.T("打包完成（未发送）");
+                                Msg.Show(Lang.T("压缩包已生成，但当前设备没有可用的传输协议，未发送到目标。\n\n") + archive);
                             });
                             return;
                         }
@@ -6117,8 +6177,8 @@ Label tip = new Label();
                         {
                             packing = false;
                             transferring = false; btnStart.Enabled = true; btnStop.Enabled = false; btnPackOnly.Enabled = true;
-                            lblStatus.Text = "打包完成";
-                            MessageBox.Show("已生成：\n" + archive + "\n\n大小 " + Human(sz));
+                            lblStatus.Text = Lang.T("打包完成");
+                            Msg.Show(Lang.T("已生成：\n") + archive + Lang.T("\n\n大小 ") + Human(sz));
                         });
                     }
                 }
@@ -6129,10 +6189,10 @@ Label tip = new Label();
                         packing = false;
                         transferring = false; btnStart.Enabled = true; btnStop.Enabled = false; btnPackOnly.Enabled = true;
                         bool canceled = packCancel;
-                        lblStatus.Text = canceled ? "已取消打包" : "打包失败";
-                        AppendLog(canceled ? "打包已取消。" : "打包失败：" + ex.Message);
+                        lblStatus.Text = canceled ? Lang.T("已取消打包") : Lang.T("打包失败");
+                        AppendLog(canceled ? Lang.T("打包已取消。") : Lang.T("打包失败：") + ex.Message);
                         if (canceled && !string.IsNullOrEmpty(archive)) { try { File.Delete(archive); } catch { } }
-                        if (!canceled) MessageBox.Show("打包失败：\n" + ex.Message);
+                        if (!canceled) Msg.Show(Lang.T("打包失败：\n") + ex.Message);
                     });
                 }
             });
@@ -6143,7 +6203,7 @@ Label tip = new Label();
         private void OpenTarget()
         {
             if (Directory.Exists(remotePath)) Process.Start("explorer.exe", "\"" + remotePath + "\"");
-            else MessageBox.Show("目标目录不可用");
+            else Msg.Show(Lang.T("目标目录不可用"));
         }
 
         // 导出诊断包：日志/测速/历史 + 脱敏配置 + 环境信息，不含密码
@@ -6152,7 +6212,7 @@ Label tip = new Label();
             try
             {
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                string zipPath = Path.Combine(desktop, "局域网快传诊断_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".zip");
+                string zipPath = Path.Combine(desktop, Lang.T("局域网快传诊断_") + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".zip");
                 string[] logs = new string[] { "history.jsonl", "bench.jsonl", "trace.log", "selftest.log", "benchtest.log" };
                 using (FileStream fs = File.Create(zipPath))
                 using (ZipArchive za = new ZipArchive(fs, ZipArchiveMode.Create, true))
@@ -6184,11 +6244,11 @@ Label tip = new Label();
                         es.Write(b, 0, b.Length);
                     }
                 }
-                MessageBox.Show("诊断包已生成：\n" + zipPath, "诊断导出", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Msg.Show(Lang.T("诊断包已生成：\n") + zipPath, Lang.T("诊断导出"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("导出失败：" + NetError.Friendly(ex), "诊断导出", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Msg.Show(Lang.T("导出失败：") + NetError.Friendly(ex), Lang.T("诊断导出"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -6208,7 +6268,7 @@ Label tip = new Label();
                         catch { }
                     }
                 }
-                btnTmp.Text = n == 0 ? "打包缓存：空" : string.Format("打包缓存 {0} 个 · {1}", n, Human(total).Replace(" ", ""));
+                btnTmp.Text = n == 0 ? Lang.T("打包缓存：空") : string.Format(Lang.T("打包缓存 {0} 个 · {1}"), n, Human(total).Replace(" ", ""));
                 btnTmp.ForeColor = n == 0 ? Color.Gray : Color.Black;
                 btnTmp.Enabled = true;
             }
@@ -6220,7 +6280,7 @@ Label tip = new Label();
             string dir = Path.Combine(Cfg.Dir, "tmp");
             Form f = new Form();
             f.BackColor = Ui.Card;
-            f.Text = "打包临时文件";
+            f.Text = Lang.T("打包临时文件");
             f.StartPosition = FormStartPosition.Manual;
             f.MinimizeBox = false;
             f.ShowInTaskbar = false;
@@ -6240,21 +6300,21 @@ Label tip = new Label();
             lv.MultiSelect = true;
             lv.SetBounds(12, 72, 616, 288);
             lv.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            lv.Columns.Add("文件", 340, HorizontalAlignment.Left);
-            lv.Columns.Add("大小", 100, HorizontalAlignment.Right);
-            lv.Columns.Add("生成时间", 150, HorizontalAlignment.Left);
+            lv.Columns.Add(Lang.T("文件"), 340, HorizontalAlignment.Left);
+            lv.Columns.Add(Lang.T("大小"), 100, HorizontalAlignment.Right);
+            lv.Columns.Add(Lang.T("生成时间"), 150, HorizontalAlignment.Left);
             Ui.StyleList(lv);
             f.Controls.Add(lv);
 
-            FlatButton open = new FlatButton(); open.Text = "打开目录"; open.AutoSize = true; open.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            FlatButton open = new FlatButton(); open.Text = Lang.T("打开目录"); open.AutoSize = true; open.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             open.Padding = new Padding(10, 4, 10, 4);
             open.Location = new Point(12, 372);
             open.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            FlatButton del = new FlatButton(); del.Text = "全部删除"; del.Kind = BtnKind.Danger; del.AutoSize = true; del.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            FlatButton del = new FlatButton(); del.Text = Lang.T("全部删除"); del.Kind = BtnKind.Danger; del.AutoSize = true; del.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             del.Padding = new Padding(10, 4, 10, 4);
             del.Location = new Point(open.Right + 8, 372);
             del.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            FlatButton close = new FlatButton(); close.Text = "关闭"; close.AutoSize = true; close.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            FlatButton close = new FlatButton(); close.Text = Lang.T("关闭"); close.AutoSize = true; close.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             close.Padding = new Padding(10, 4, 10, 4);
             close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             close.DialogResult = DialogResult.Cancel;
@@ -6303,8 +6363,8 @@ Label tip = new Label();
                 }
                 catch { }
                 head.Text = string.Format(
-                    "位置：{0}\r\n共 {1} 个文件，合计 {2}。打包/自检产生的中间文件，传完即可删除；不影响已传出的文件。{3}",
-                    dir, n, Human(total), subdirs > 0 ? "（另有 " + subdirs + " 个子目录未计入）" : "");
+                    Lang.T("位置：{0}\r\n共 {1} 个文件，合计 {2}。打包/自检产生的中间文件，传完即可删除；不影响已传出的文件。{3}"),
+                    dir, n, Human(total), subdirs > 0 ? Lang.T("（另有 ") + subdirs + Lang.T(" 个子目录未计入）") : "");
                 del.Enabled = n > 0;
                 open.Enabled = true;
             };
@@ -6316,7 +6376,7 @@ Label tip = new Label();
                     if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                     Process.Start("explorer.exe", "\"" + dir + "\"");
                 }
-                catch (Exception ex) { MessageBox.Show(this, "打开目录失败：" + ex.Message, "打包临时文件"); }
+                catch (Exception ex) { Msg.Show(this, Lang.T("打开目录失败：") + ex.Message, Lang.T("打包临时文件")); }
             };
 
             del.Click += delegate
@@ -6327,25 +6387,25 @@ Label tip = new Label();
                 {
                     try { total += new FileInfo((string)it.Tag).Length; } catch { }
                 }
-                string ask = string.Format("将删除 tmp 目录下全部 {0} 个文件，合计 {1}。\r\n删除后不可恢复，需要时重新打包即可。\r\n\r\n确定删除？",
+                string ask = string.Format(Lang.T("将删除 tmp 目录下全部 {0} 个文件，合计 {1}。\r\n删除后不可恢复，需要时重新打包即可。\r\n\r\n确定删除？"),
                     lv.Items.Count, Human(total));
-                if (!AutoConfirmTmpDelete && MessageBox.Show(this, ask, "确认删除", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (!AutoConfirmTmpDelete && Msg.Show(this, ask, Lang.T("确认删除"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
                 int okn = 0, fail = 0;
                 foreach (ListViewItem it in lv.Items)
                 {
                     try { File.Delete((string)it.Tag); okn++; }
                     catch { fail++; }
                 }
-                Trace(string.Format("手动清理打包临时文件：成功 {0} 个，失败 {1} 个，合计 {2}", okn, fail, Human(total)));
+                Trace(string.Format(Lang.T("手动清理打包临时文件：成功 {0} 个，失败 {1} 个，合计 {2}"), okn, fail, Human(total)));
                 refresh();
                 UpdateTmpButton();
                 if (AutoConfirmTmpDelete) return;
                 if (fail > 0)
-                    MessageBox.Show(this, string.Format("已删除 {0} 个（{1}），{2} 个正被占用或无法删除，可稍后再试。", okn, Human(total), fail),
-                        "清理结果", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Msg.Show(this, string.Format(Lang.T("已删除 {0} 个（{1}），{2} 个正被占用或无法删除，可稍后再试。"), okn, Human(total), fail),
+                        Lang.T("清理结果"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 else
-                    MessageBox.Show(this, string.Format("已删除 {0} 个文件，释放 {1}。", okn, Human(total)),
-                        "清理结果", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Msg.Show(this, string.Format(Lang.T("已删除 {0} 个文件，释放 {1}。"), okn, Human(total)),
+                        Lang.T("清理结果"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
 
             refresh();
@@ -6435,11 +6495,11 @@ Label tip = new Label();
         private string BuildEnvReport()
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("导出时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine(Lang.T("导出时间：") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             string mask; string lip = NetUtil.LocalIpv4(out mask);
-            sb.AppendLine("本机 IP：" + lip + "  掩码：" + mask);
-            sb.AppendLine("系统：" + Environment.OSVersion.VersionString);
-            sb.AppendLine("程序版本：v2.0.3");
+            sb.AppendLine(Lang.T("本机 IP：") + lip + Lang.T("  掩码：") + mask);
+            sb.AppendLine(Lang.T("系统：") + Environment.OSVersion.VersionString);
+            sb.AppendLine(Lang.T("程序版本：v2.0.3"));
             return sb.ToString();
         }
 
@@ -6527,28 +6587,31 @@ Label tip = new Label();
             };
         }
 
-        private const string HelpFallback =
-            "局域网快传 —— 同一局域网里，把文件从这台电脑直接送到那台电脑。\n\n" +
-            "两种传法\n" +
-            "· 共享 / NAS：对方开着 SMB、FTP、SFTP 或 WebDAV。扫描局域网 → 选设备 → 连接 → 选目标目录 → 开始传输。\n" +
-            "· 接收端：对方也打开本软件，点「更多 → 接收文件…」，把 6 位配对码告诉你；你点「更多 → 发送到接收端…」，填地址、端口、配对码。\n\n" +
-            "传输控制\n" +
-            "· 暂停 / 继续：逐文件传输生效；robocopy 目录任务不支持。\n" +
-            "· 目标目录：右侧「刷新」可手动重读；每次传输结束（完成/失败/停止）会自动刷新目标文件夹。\n" +
-            "· 限速：高级里填 KB/s，0 = 不限速；只对逐文件传输生效。\n" +
-            "· 同名策略：覆盖 / 跳过 / 自动重命名 / 每次询问；接收端遇到同名文件会自动另存为「名字 (1)」。\n" +
-            "· 断点续传：逐文件传输中断后重传，从已传字节继续。\n" +
-            "· 打包停止：打包时点停止会真正取消，并清掉未完成的临时压缩包。\n\n" +
-            "安全与路径\n" +
-            "· 接收端网页不显示配对码或保存路径；配对码只在本机接收窗口里看。\n" +
-            "· 目标子目录/新建文件夹只能填相对名称，不能用盘符、绝对路径或「..」。\n" +
-            "· SFTP 首次连接会记住主机指纹；指纹变化会拒绝连接。确认服务器换密钥后，可在「编辑设备」里重置指纹。\n\n" +
-            "完整说明请查看程序同目录的「使用说明.txt」。";
+        private static string BuildHelpFallback()
+        {
+            return
+            Lang.T("局域网快传 —— 同一局域网里，把文件从这台电脑直接送到那台电脑。\n\n") +
+            Lang.T("两种传法\n") +
+            Lang.T("· 共享 / NAS：对方开着 SMB、FTP、SFTP 或 WebDAV。扫描局域网 → 选设备 → 连接 → 选目标目录 → 开始传输。\n") +
+            Lang.T("· 接收端：对方也打开本软件，点「更多 → 接收文件…」，把 6 位配对码告诉你；你点「更多 → 发送到接收端…」，填地址、端口、配对码。\n\n") +
+            Lang.T("传输控制\n") +
+            Lang.T("· 暂停 / 继续：逐文件传输生效；robocopy 目录任务不支持。\n") +
+            Lang.T("· 目标目录：右侧「刷新」可手动重读；每次传输结束（完成/失败/停止）会自动刷新目标文件夹。\n") +
+            Lang.T("· 限速：高级里填 KB/s，0 = 不限速；只对逐文件传输生效。\n") +
+            Lang.T("· 同名策略：覆盖 / 跳过 / 自动重命名 / 每次询问；接收端遇到同名文件会自动另存为「名字 (1)」。\n") +
+            Lang.T("· 断点续传：逐文件传输中断后重传，从已传字节继续。\n") +
+            Lang.T("· 打包停止：打包时点停止会真正取消，并清掉未完成的临时压缩包。\n\n") +
+            Lang.T("安全与路径\n") +
+            Lang.T("· 接收端网页不显示配对码或保存路径；配对码只在本机接收窗口里看。\n") +
+            Lang.T("· 目标子目录/新建文件夹只能填相对名称，不能用盘符、绝对路径或「..」。\n") +
+            Lang.T("· SFTP 首次连接会记住主机指纹；指纹变化会拒绝连接。确认服务器换密钥后，可在「编辑设备」里重置指纹。\n\n") +
+            Lang.T("完整说明请查看程序同目录的「使用说明.txt」。");
+        }
 
         private void ShowHelp()
         {
             string doc = Path.Combine(Application.StartupPath, "使用说明.txt");
-            string text = HelpFallback;
+            string text = BuildHelpFallback();
             bool hasDoc = false;
             try
             {
@@ -6556,14 +6619,14 @@ Label tip = new Label();
                 {
                     text = File.ReadAllText(doc, Encoding.UTF8);
                     hasDoc = true;
-                    int cut = text.IndexOf("【一句话】");
+                    int cut = text.IndexOf(Lang.T("【一句话】"));
                     if (cut > 0) text = text.Substring(cut);
                 }
             }
             catch { }
 
             Form f = new Form();
-            f.Text = "局域网快传 · 使用说明";
+            f.Text = Lang.T("局域网快传 · 使用说明");
             f.Icon = this.Icon;
             f.StartPosition = FormStartPosition.CenterParent;
             f.BackColor = Ui.Card;
@@ -6574,7 +6637,7 @@ Label tip = new Label();
             f.MinimizeBox = false;
 
             Label title = new Label();
-            title.Text = "局域网快传 · 使用说明";
+            title.Text = Lang.T("局域网快传 · 使用说明");
             title.Font = Ui.FTitle();
             title.ForeColor = Ui.Ink;
             title.SetBounds(20, 16, 720, 28);
@@ -6582,7 +6645,7 @@ Label tip = new Label();
             f.Controls.Add(title);
 
             Label sub = new Label();
-            sub.Text = "v2.0.3 · 先看「两种传法」，再按场景查下面的步骤";
+            sub.Text = Lang.T("v2.0.3 · 先看「两种传法」，再按场景查下面的步骤");
             sub.ForeColor = Ui.Muted;
             sub.SetBounds(20, 46, 720, 20);
             sub.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -6605,7 +6668,7 @@ Label tip = new Label();
             if (hasDoc)
             {
                 FlatButton open = new FlatButton();
-                open.Text = "用记事本打开";
+                open.Text = Lang.T("用记事本打开");
                 open.Kind = BtnKind.Secondary;
                 open.SetBounds(20, 586, 120, 34);
                 open.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -6618,7 +6681,7 @@ Label tip = new Label();
             }
 
             FlatButton close = new FlatButton();
-            close.Text = "关闭";
+            close.Text = Lang.T("关闭");
             close.Kind = BtnKind.Primary;
             close.SetBounds(640, 586, 100, 34);
             close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
@@ -6638,8 +6701,8 @@ Label tip = new Label();
         {
             if (transferring)
             {
-                if (MessageBox.Show("传输仍在进行，确定退出？\n（已完成的文件会保留，下次可续传）",
-                    "正在传输", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                if (Msg.Show(Lang.T("传输仍在进行，确定退出？\n（已完成的文件会保留，下次可续传）"),
+                    Lang.T("正在传输"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 {
                     e.Cancel = true; return;
                 }
@@ -6664,8 +6727,8 @@ Label tip = new Label();
             f.MaximizeBox = false; f.MinimizeBox = false;
             Label l = new Label(); l.Text = label; l.SetBounds(14, 16, 320, 20); f.Controls.Add(l);
             TextBox t = new TextBox(); t.SetBounds(14, 40, 330, 24); t.Text = def; f.Controls.Add(t);
-            FlatButton ok = new FlatButton(); ok.Text = "确定"; ok.Kind = BtnKind.Primary; ok.SetBounds(176, 78, 76, 28); f.Controls.Add(ok);
-            FlatButton ca = new FlatButton(); ca.Text = "取消"; ca.SetBounds(262, 78, 76, 28); f.Controls.Add(ca);
+            FlatButton ok = new FlatButton(); ok.Text = Lang.T("确定"); ok.Kind = BtnKind.Primary; ok.SetBounds(176, 78, 76, 28); f.Controls.Add(ok);
+            FlatButton ca = new FlatButton(); ca.Text = Lang.T("取消"); ca.SetBounds(262, 78, 76, 28); f.Controls.Add(ca);
             string val = null;
             ok.Click += delegate { val = t.Text.Trim(); f.Close(); };
             ca.Click += delegate { f.Close(); };
@@ -6793,7 +6856,7 @@ Label tip = new Label();
                     File.WriteAllText(Path.Combine(Cfg.Dir, "startup_error.txt"), e.ToString(), Encoding.UTF8);
                 }
                 catch { }
-                MessageBox.Show("启动失败：\n" + e.ToString(), "错误");
+                Msg.Show(Lang.T("启动失败：\n") + e.ToString(), Lang.T("错误"));
             }
         }
     }

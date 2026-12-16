@@ -25,7 +25,7 @@ namespace LanTransfer
             {
                 if (ip == null || string.Equals(x.Ip, ip.Trim(), StringComparison.OrdinalIgnoreCase)) { d = x; break; }
             }
-            if (d == null) { sb.AppendLine("找不到设备：" + ip); File.WriteAllText(Path.Combine(Cfg.Dir, "benchtest.log"), sb.ToString(), Encoding.UTF8); return; }
+            if (d == null) { sb.AppendLine(Lang.T("找不到设备：") + ip); File.WriteAllText(Path.Combine(Cfg.Dir, "benchtest.log"), sb.ToString(), Encoding.UTF8); return; }
 
             string pwd = Crypto.Plain(d);
             List<ITransport> ts = new List<ITransport>();
@@ -35,14 +35,14 @@ namespace LanTransfer
             if (d.UseSftp) ts.Add(new SftpTransport(d.Ip, d.SftpPort, d.SftpRoot, d.User, pwd, null));
             if (d.UseDav) ts.Add(new DavTransport(hostOverride ?? d.Ip, d.DavPort, d.DavPort == 443, d.DavRoot, d.User, pwd, null));
 
-            sb.AppendLine("设备：" + d.Name + " " + d.Ip + "  端点：" + d.ProtocolText());
-            sb.AppendLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            if (ts.Count == 0) { sb.AppendLine("没有可用端点"); }
+            sb.AppendLine(Lang.T("设备：") + d.Name + " " + d.Ip + Lang.T("  端点：") + d.ProtocolText());
+            sb.AppendLine(Lang.T("时间：") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            if (ts.Count == 0) { sb.AppendLine(Lang.T("没有可用端点")); }
 
             List<BenchResult> list = new List<BenchResult>();
             foreach (ITransport t in ts)
             {
-                sb.AppendLine("-- 测 " + t.Name + " ...");
+                sb.AppendLine(Lang.T("-- 测 ") + t.Name + " ...");
                 BenchResult r = Bench.Run(t, 8, 40, 4, delegate(string s) { sb.AppendLine("   " + s); });
                 list.Add(r);
                 sb.AppendLine("   => " + r.Summary());
@@ -51,10 +51,10 @@ namespace LanTransfer
             if (list.Count > 0)
             {
                 BenchStore.Save(d.Ip, list);
-                sb.AppendLine("推荐：" + BenchStore.RecommendText(d));
+                sb.AppendLine(Lang.T("推荐：") + BenchStore.RecommendText(d));
                 bool manySmall = false;
-                sb.AppendLine("大文件任务将选：" + BenchStore.BestProtocol(d.Ip, ts, false));
-                sb.AppendLine("小文件任务将选：" + BenchStore.BestProtocol(d.Ip, ts, true) + (manySmall ? "" : ""));
+                sb.AppendLine(Lang.T("大文件任务将选：") + BenchStore.BestProtocol(d.Ip, ts, false));
+                sb.AppendLine(Lang.T("小文件任务将选：") + BenchStore.BestProtocol(d.Ip, ts, true) + (manySmall ? "" : ""));
             }
             try { File.WriteAllText(Path.Combine(Cfg.Dir, "benchtest.log"), sb.ToString(), Encoding.UTF8); } catch { }
         }
@@ -66,11 +66,11 @@ namespace LanTransfer
             try
             {
                 Cfg cfg = Cfg.Load();
-                L("[1] 配置加载 OK，设备数 " + cfg.Devices.Count);
+                L(Lang.T("[1] 配置加载 OK，设备数 ") + cfg.Devices.Count);
                 Device d = cfg.Devices.Count > 0 ? cfg.Devices[0] : null;
-                if (d == null) { L("无设备，终止"); return; }
+                if (d == null) { L(Lang.T("无设备，终止")); return; }
                 string pwd = Crypto.Dec(d.Pwd);
-                L("[2] 设备 " + d.Name + " " + d.Ip + " 用户 " + d.User + " 密码长度 " + pwd.Length);
+                L(Lang.T("[2] 设备 ") + d.Name + " " + d.Ip + Lang.T(" 用户 ") + d.User + Lang.T(" 密码长度 ") + pwd.Length);
 
                 string msg; string usedShare;
                 bool ok = NetUtil.MountEx(d.Ip, d.LastShare, d.User, pwd, out msg, out usedShare, L);
@@ -79,12 +79,12 @@ namespace LanTransfer
                     d.LastShare = usedShare;
                     cfg.Upsert(d);
                 }
-                L("[3] 挂载 " + NetUtil.Unc(d.Ip, d.LastShare) + " => " + ok + " " + msg);
+                L(Lang.T("[3] 挂载 ") + NetUtil.Unc(d.Ip, d.LastShare) + " => " + ok + " " + msg);
                 if (!ok) return;
 
                 string wmsg;
                 bool writable = NetUtil.ProbeWrite(NetUtil.Unc(d.Ip, d.LastShare), out wmsg);
-                L(writable ? "[3b] 写入权限探测 OK（可写）" : "[3b] 写入权限探测失败：" + wmsg);
+                L(writable ? Lang.T("[3b] 写入权限探测 OK（可写）") : Lang.T("[3b] 写入权限探测失败：") + wmsg);
 
                 string remote = NetUtil.Unc(d.Ip, d.LastShare) + "\\_lt_test";
                 try { Directory.CreateDirectory(remote); } catch { }
@@ -97,7 +97,7 @@ namespace LanTransfer
                     new Random(i).NextBytes(buf);
                     File.WriteAllBytes(Path.Combine(local, "t" + i + ".bin"), buf);
                 }
-                L("[4] 本地测试集 " + SizeScan2(local));
+                L(Lang.T("[4] 本地测试集 ") + SizeScan2(local));
 
                 CopyTask t = new CopyTask();
                 t.Src = local; t.Dst = remote; t.IsDir = true;
@@ -116,38 +116,38 @@ namespace LanTransfer
                 };
                 DateTime t0 = DateTime.Now;
                 TransferResult r = eng.Run();
-                L(string.Format("[5] 复制结果 ok={0} 字节={1} 文件={2} 用时={3:0.0}s",
+                L(string.Format(Lang.T("[5] 复制结果 ok={0} 字节={1} 文件={2} 用时={3:0.0}s"),
                     r.Ok, r.Bytes, r.Files, (DateTime.Now - t0).TotalSeconds));
                 string pc = "";
                 foreach (ProgressInfo pi in samples) pc += pi.Percent.ToString("0.0") + "% ";
-                L("    进度采样: " + pc);
+                L(Lang.T("    进度采样: ") + pc);
 
                 string zip = Path.Combine(Cfg.Dir, "selftest.zip");
                 if (File.Exists(zip)) File.Delete(zip);
                 Packer.Pack(new List<string> { local }, "zip", null, null);
-                L("[6] 打包 zip OK");
+                L(Lang.T("[6] 打包 zip OK"));
 
                 string tar = Path.Combine(Cfg.Dir, "selftest.tar");
                 string made = Packer.Pack(new List<string> { local }, "tar", null, null);
-                L("[7] 打包 tar OK -> " + made + " " + new FileInfo(made).Length + " 字节");
+                L(Lang.T("[7] 打包 tar OK -> ") + made + " " + new FileInfo(made).Length + Lang.T(" 字节"));
 
                 try { Directory.Delete(remote, true); } catch { }
                 Directory.Delete(local, true);
                 try { if (File.Exists(zip)) File.Delete(zip); } catch { }
                 try { if (File.Exists(made)) File.Delete(made); } catch { }
-                L("[8] 清理完成");
+                L(Lang.T("[8] 清理完成"));
 
                 string mask;
                 string ip = NetUtil.LocalIpv4(out mask);
                 List<string> hosts = NetUtil.SubnetHosts(ip, mask);
-                L("[9] 本机 " + ip + " 掩码 " + mask + " 扫描地址数 " + hosts.Count);
+                L(Lang.T("[9] 本机 ") + ip + Lang.T(" 掩码 ") + mask + Lang.T(" 扫描地址数 ") + hosts.Count);
                 List<string> found = NetUtil.ScanHosts(mask, null);
-                L("[10] 445 在线设备数 " + found.Count);
-                foreach (string h in found) L("    在线: " + h + " " + NetUtil.NetbiosName(h, 2));
+                L(Lang.T("[10] 445 在线设备数 ") + found.Count);
+                foreach (string h in found) L(Lang.T("    在线: ") + h + " " + NetUtil.NetbiosName(h, 2));
             }
             catch (Exception e)
             {
-                L("异常: " + e.ToString());
+                L(Lang.T("异常: ") + e.ToString());
             }
             finally
             {
@@ -168,12 +168,12 @@ namespace LanTransfer
             {
                 Cfg cfg = Cfg.Load();
                 Device d = cfg.Devices.Count > 0 ? cfg.Devices[0] : null;
-                if (d == null) { L("无设备"); return; }
+                if (d == null) { L(Lang.T("无设备")); return; }
                 string pwd = Crypto.Dec(d.Pwd);
                 string msg; string usedShare;
                 // 先把真实共享挂上，保证池里有可用通道
                 if (!NetUtil.MountEx(d.Ip, d.LastShare, d.User, pwd, out msg, out usedShare, L))
-                { L("真实共享挂载失败，终止：" + msg); return; }
+                { L(Lang.T("真实共享挂载失败，终止：") + msg); return; }
 
                 ITransport good = new SmbTransport(d.Ip, usedShare, d.User, pwd, null);
                 ITransport bad = new FtpTransport(d.Ip, 21, "", d.User, pwd, false, null);   // Win7 未开 FTP，首选必失败
@@ -199,9 +199,9 @@ namespace LanTransfer
                 {
                     using (FileStream fs = new FileStream(t.DstFile, FileMode.Create))
                         fs.Write(buf, 0, buf.Length / 2);
-                    L("[0] 预置半截文件：" + (buf.Length / 2) + " 字节 / 共 " + buf.Length);
+                    L(Lang.T("[0] 预置半截文件：") + (buf.Length / 2) + Lang.T(" 字节 / 共 ") + buf.Length);
                 }
-                catch (Exception ex) { L("[0] 预置失败：" + ex.Message); }
+                catch (Exception ex) { L(Lang.T("[0] 预置失败：") + ex.Message); }
 
                 CopyEngine eng = new CopyEngine();
                 eng.Tasks = new List<CopyTask> { t };
@@ -210,23 +210,23 @@ namespace LanTransfer
                 eng.Host = d.Ip; eng.ManySmall = false;
                 Action<string> log = delegate(string s) { L("  " + s); };
                 eng.Log = log;
-                L("[1] 首选协议=" + bad.Name + "（端口 21 未开放，故意不可用），候选=2");
+                L(Lang.T("[1] 首选协议=") + bad.Name + Lang.T("（端口 21 未开放，故意不可用），候选=2"));
                 TransferResult r = eng.Run();
-                L(string.Format("[2] 结果 ok={0} 字节={1} 文件={2}", r.Ok, r.Bytes, r.Files));
+                L(string.Format(Lang.T("[2] 结果 ok={0} 字节={1} 文件={2}"), r.Ok, r.Bytes, r.Files));
                 long onDisk = 0;
                 try { onDisk = new FileInfo(t.DstFile).Length; } catch { }
-                L("[3] 目标端实际字节=" + onDisk + "（源 " + t.Size + "）");
+                L(Lang.T("[3] 目标端实际字节=") + onDisk + Lang.T("（源 ") + t.Size + "）");
                 byte[] a = File.ReadAllBytes(srcFile);
                 byte[] b = null;
                 try { b = File.ReadAllBytes(t.DstFile); } catch { }
                 bool same = b != null && a.Length == b.Length;
                 if (same) for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) { same = false; break; }
-                L("[4] 内容校验=" + (same ? "一致" : "不一致"));
+                L(Lang.T("[4] 内容校验=") + (same ? Lang.T("一致") : Lang.T("不一致")));
                 try { Directory.Delete(t.Dst, true); } catch { }
                 Directory.Delete(local, true);
-                L("[5] 清理完成");
+                L(Lang.T("[5] 清理完成"));
             }
-            catch (Exception e) { L("异常: " + e); }
+            catch (Exception e) { L(Lang.T("异常: ") + e); }
             finally
             {
                 try { File.WriteAllText(Path.Combine(Cfg.Dir, "failover.log"), sb.ToString(), Encoding.UTF8); }
@@ -243,8 +243,8 @@ namespace LanTransfer
             {
                 Cfg cfg = Cfg.Load();
                 Device d = cfg.Devices.Count > 0 ? cfg.Devices[0] : null;
-                if (d == null) { L("无设备"); return; }
-                L("[1] 目标 " + NetUtil.Unc(d.Ip, d.LastShare));
+                if (d == null) { L(Lang.T("无设备")); return; }
+                L(Lang.T("[1] 目标 ") + NetUtil.Unc(d.Ip, d.LastShare));
 
                 // 每次测试前把到该主机/共享的会话清干净，避免残留会话让“自动尝试”看起来成功
                 Action clearAll = delegate()
@@ -260,27 +260,27 @@ namespace LanTransfer
                 string usedShare, msg, lastTry; bool ro1;
                 clearAll();
                 bool r1 = NetUtil.AutoMount(d.Ip, d.LastShare, d.User, Crypto.Dec(d.Pwd), out usedShare, out msg, out lastTry, out ro1, delegate(string s) { L("  " + s); });
-                L("[2] 正确凭据 => " + r1 + "，共享 " + usedShare + (ro1 ? "（只读）" : "（可写）"));
+                L(Lang.T("[2] 正确凭据 => ") + r1 + Lang.T("，共享 ") + usedShare + (ro1 ? Lang.T("（只读）") : Lang.T("（可写）")));
 
                 clearAll();
                 string used2, msg2, last2; bool ro2;
                 bool r2 = NetUtil.AutoMount(d.Ip, d.LastShare, d.User, "WRONG_PWD_zz", out used2, out msg2, out last2, out ro2, delegate(string s) { L("  " + s); });
-                L("[3] 错误密码 => " + r2 + (ro2 ? "（只读）" : "") + "，最后尝试：" + last2);
-                L("    结论：" + msg2);
+                L(Lang.T("[3] 错误密码 => ") + r2 + (ro2 ? Lang.T("（只读）") : "") + Lang.T("，最后尝试：") + last2);
+                L(Lang.T("    结论：") + msg2);
 
                 clearAll();
                 string used3, msg3, last3; bool ro3;
                 bool r3 = NetUtil.AutoMount(d.Ip, d.LastShare, "", "", out used3, out msg3, out last3, out ro3, delegate(string s) { L("  " + s); });
-                L("[4] 空凭据 => " + r3 + (ro3 ? "（只读）" : "") + "，最后尝试：" + last3);
-                L("    结论：" + msg3);
+                L(Lang.T("[4] 空凭据 => ") + r3 + (ro3 ? Lang.T("（只读）") : "") + Lang.T("，最后尝试：") + last3);
+                L(Lang.T("    结论：") + msg3);
 
                 // 还原为正常连接状态
                 clearAll();
                 string u4, m4, l4; bool ro4;
                 NetUtil.AutoMount(d.Ip, d.LastShare, d.User, Crypto.Dec(d.Pwd), out u4, out m4, out l4, out ro4, null);
-                L("[5] 已还原（可写=" + (!ro4) + "）");
+                L(Lang.T("[5] 已还原（可写=") + (!ro4) + "）");
             }
-            catch (Exception e) { L("异常: " + e); }
+            catch (Exception e) { L(Lang.T("异常: ") + e); }
             finally
             {
                 try { File.WriteAllText(Path.Combine(Cfg.Dir, "credtest.log"), sb.ToString(), Encoding.UTF8); }
@@ -318,7 +318,7 @@ namespace LanTransfer
                     long w = 0;
                     while (w < total) { rnd.NextBytes(buf); fs.Write(buf, 0, buf.Length); w += buf.Length; }
                 }
-                L("[0] 源文件 40.00 MB；靶机限速 4 MB/s，计划写到 " + MainForm.Human(cut) + " 时杀进程");
+                L(Lang.T("[0] 源文件 40.00 MB；靶机限速 4 MB/s，计划写到 ") + MainForm.Human(cut) + Lang.T(" 时杀进程"));
 
                 // FTP 根必须与 SMB 的 C$ 根基对齐（都是 C:\），否则两条通道路径对不上
                 string ftpRoot = "C:\\";
@@ -352,8 +352,8 @@ namespace LanTransfer
                     try { using (TcpClient c = new TcpClient()) { c.Connect("127.0.0.1", port); ready = true; break; } }
                     catch { Thread.Sleep(100); }
                 }
-                L("[1] FTP 靶机" + (ready ? "就绪" : "启动失败") + "（PID " + (ftpd == null ? 0 : ftpd.Id) + "）");
-                if (!ready) { lock (pyOut) L("    靶机输出：" + pyOut.ToString()); return; }
+                L(Lang.T("[1] FTP 靶机") + (ready ? Lang.T("就绪") : Lang.T("启动失败")) + "（PID " + (ftpd == null ? 0 : ftpd.Id) + "）");
+                if (!ready) { lock (pyOut) L(Lang.T("    靶机输出：") + pyOut.ToString()); return; }
 
                 ITransport ftp = new FtpTransport("127.0.0.1", port, "", "t", "t", false, null);
                 ITransport smb = new SmbTransport("127.0.0.1", "C$", "", "", null);
@@ -372,8 +372,8 @@ namespace LanTransfer
                 int[] ftpActive = new int[1];
                 eng.Log = delegate(string s)
                 {
-                    if (s.IndexOf("> FTP 复制") >= 0) ftpActive[0] = 1;
-                    if (s.IndexOf("由 SMB 完成") >= 0 || s.IndexOf("该文件记为失败项") >= 0) ftpActive[0] = 0;
+                    if (s.IndexOf(Lang.T("> FTP 复制")) >= 0) ftpActive[0] = 1;
+                    if (s.IndexOf(Lang.T("由 SMB 完成")) >= 0 || s.IndexOf(Lang.T("该文件记为失败项")) >= 0) ftpActive[0] = 0;
                     L("  " + s);
                 };
 
@@ -403,30 +403,30 @@ namespace LanTransfer
                 });
                 killer.IsBackground = true; killer.Start();
 
-                L("[2] 开始传输（首选 FTP，兜底 SMB）");
+                L(Lang.T("[2] 开始传输（首选 FTP，兜底 SMB）"));
                 DateTime t0 = DateTime.Now;
                 TransferResult r = eng.Run();
                 done[0] = true;
                 double sec = (DateTime.Now - t0).TotalSeconds;
 
-                L("[3] 结果 ok=" + r.Ok + " 字节=" + r.Bytes + " 文件=" + r.Files + " 用时=" + sec.ToString("0.0") + "s");
-                L("[4] 断点位置（杀进程瞬间目标文件已有字节）=" + cutAt[0] + "（" + MainForm.Human(cutAt[0]) + "）；是否真的在传输中下手=" + cutDone[0]);
+                L(Lang.T("[3] 结果 ok=") + r.Ok + Lang.T(" 字节=") + r.Bytes + Lang.T(" 文件=") + r.Files + Lang.T(" 用时=") + sec.ToString("0.0") + "s");
+                L(Lang.T("[4] 断点位置（杀进程瞬间目标文件已有字节）=") + cutAt[0] + "（" + MainForm.Human(cutAt[0]) + Lang.T("）；是否真的在传输中下手=") + cutDone[0]);
 
                 long onDisk = -1;
                 try { onDisk = new FileInfo(Path.Combine(root, "big.bin")).Length; } catch { }
-                L("[5] 目标端最终字节=" + onDisk + "（源 " + total + "）");
-                L("[6] 内容校验=" + (SameFile(src, Path.Combine(root, "big.bin")) ? "一致" : "不一致"));
+                L(Lang.T("[5] 目标端最终字节=") + onDisk + Lang.T("（源 ") + total + "）");
+                L(Lang.T("[6] 内容校验=") + (SameFile(src, Path.Combine(root, "big.bin")) ? Lang.T("一致") : Lang.T("不一致")));
 
                 lock (pyOut)
                 {
                     string p = pyOut.ToString();
                     if (p.Length > 600) p = p.Substring(Math.Max(0, p.Length - 600));
-                    L("    靶机最后输出：" + p.Replace("\r", "").Replace("\n", " | "));
+                    L(Lang.T("    靶机最后输出：") + p.Replace("\r", "").Replace("\n", " | "));
                 }
 
                 // 阶段 B：两条通道都不可达，模拟整机断网，只该干净失败
                 L("");
-                L("[7] 阶段 B：两条通道都不可达（模拟整机断网）");
+                L(Lang.T("[7] 阶段 B：两条通道都不可达（模拟整机断网）"));
                 ITransport f2 = new FtpTransport("127.0.0.1", 2122, "", "t", "t", false, null);
                 ITransport s2 = new SmbTransport("192.168.31.250", "C$", "", "", null);
                 CopyTask t2 = new CopyTask();
@@ -443,13 +443,13 @@ namespace LanTransfer
                 e2.Log = delegate(string s) { L("  " + s); };
                 DateTime t1 = DateTime.Now;
                 TransferResult r2 = e2.Run();
-                L("[8] 结果 ok=" + r2.Ok + " 字节=" + r2.Bytes + " 用时=" + (DateTime.Now - t1).TotalSeconds.ToString("0.0") + "s（期望 ok=False 且不卡死）");
+                L(Lang.T("[8] 结果 ok=") + r2.Ok + Lang.T(" 字节=") + r2.Bytes + Lang.T(" 用时=") + (DateTime.Now - t1).TotalSeconds.ToString("0.0") + Lang.T("s（期望 ok=False 且不卡死）"));
 
                 try { Directory.Delete(root, true); } catch { }
                 try { Directory.Delete(tmp, true); } catch { }
-                L("[9] 清理完成");
+                L(Lang.T("[9] 清理完成"));
             }
-            catch (Exception e) { L("异常: " + e); }
+            catch (Exception e) { L(Lang.T("异常: ") + e); }
             finally
             {
                 try { if (ftpd != null && !ftpd.HasExited) ftpd.Kill(); } catch { }
@@ -495,7 +495,7 @@ namespace LanTransfer
                 try
                 {
                     File.AppendAllText(Path.Combine(Cfg.Dir, "sftptest.log"),
-                        "\r\n[看门狗] 150 秒未结束，强制退出\r\n", Encoding.UTF8);
+                        Lang.T("\r\n[看门狗] 150 秒未结束，强制退出\r\n"), Encoding.UTF8);
                 }
                 catch { }
             }
@@ -535,7 +535,7 @@ namespace LanTransfer
                     long w = 0;
                     while (w < total) { rnd.NextBytes(buf); fs.Write(buf, 0, buf.Length); w += buf.Length; }
                 }
-                L("[0] 源文件 " + MainForm.Human(total) + "；SFTP 靶机限速 4 MB/s");
+                L(Lang.T("[0] 源文件 ") + MainForm.Human(total) + Lang.T("；SFTP 靶机限速 4 MB/s"));
 
                 string script = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sftptest_sftp.py");
                 string dbg = Environment.GetEnvironmentVariable("SFTP_DEBUG");
@@ -545,10 +545,10 @@ namespace LanTransfer
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.RedirectStandardError = true;
-                L("[0a] 解释器=" + pyExe + "；脚本=" + script);
+                L(Lang.T("[0a] 解释器=") + pyExe + Lang.T("；脚本=") + script);
                 try { srv = Process.Start(psi); }
-                catch (Exception ex) { L("[0b] 靶机启动失败：" + ex.Message); return; }
-                L("[0c] 靶机已启动 PID=" + (srv == null ? 0 : srv.Id));
+                catch (Exception ex) { L(Lang.T("[0b] 靶机启动失败：") + ex.Message); return; }
+                L(Lang.T("[0c] 靶机已启动 PID=") + (srv == null ? 0 : srv.Id));
                 Thread drain = new Thread(delegate()
                 {
                     try
@@ -570,12 +570,12 @@ namespace LanTransfer
                     try { using (TcpClient tc = new TcpClient()) { tc.Connect("127.0.0.1", port); ready = true; break; } }
                     catch { Thread.Sleep(100); }
                 }
-                L("[1] SFTP 靶机" + (ready ? "就绪" : "启动失败") + "（PID " + (srv == null ? 0 : srv.Id) + "）");
-                if (!ready) { lock (pyOut) L("    靶机输出：" + pyOut.ToString()); return; }
+                L(Lang.T("[1] SFTP 靶机") + (ready ? Lang.T("就绪") : Lang.T("启动失败")) + "（PID " + (srv == null ? 0 : srv.Id) + "）");
+                if (!ready) { lock (pyOut) L(Lang.T("    靶机输出：") + pyOut.ToString()); return; }
 
                 ITransport sftp = new SftpTransport("127.0.0.1", port, "", "t", "t", null);
                 ITransport smb = new SmbTransport("127.0.0.1", "C$", "", "", null);
-                L("[2] 连接测试：" + ConnectDetail(sftp));
+                L(Lang.T("[2] 连接测试：") + ConnectDetail(sftp));
 
                 // 指纹不匹配必须拒绝连接；否则 TOFU 只是装饰。
                 SftpTransport badKey = new SftpTransport("127.0.0.1", port, "", "t", "t", null);
@@ -584,7 +584,7 @@ namespace LanTransfer
                 try { badKey.Connect(); }
                 catch { rejected = true; }
                 finally { try { badKey.Dispose(); } catch { } }
-                L("[2b] 错误主机指纹被拒绝=" + rejected + "（应为 True）");
+                L(Lang.T("[2b] 错误主机指纹被拒绝=") + rejected + Lang.T("（应为 True）"));
 
                 // A. 只留 SFTP 一条通道，确认它自己就能把文件传完（不让 SMB 掩盖问题）
                 CopyTask a = new CopyTask();
@@ -599,8 +599,8 @@ namespace LanTransfer
                 ea.Log = delegate(string s) { L("  " + s); };
                 DateTime t0 = DateTime.Now;
                 TransferResult ra = ea.Run();
-                L("[3] A 正常传输 ok=" + ra.Ok + " 字节=" + ra.Bytes + " 用时=" + (DateTime.Now - t0).TotalSeconds.ToString("0.0") + "s，内容="
-                    + (SameFile(src, Path.Combine(root, "a.bin")) ? "一致" : "不一致"));
+                L(Lang.T("[3] A 正常传输 ok=") + ra.Ok + Lang.T(" 字节=") + ra.Bytes + Lang.T(" 用时=") + (DateTime.Now - t0).TotalSeconds.ToString("0.0") + Lang.T("s，内容=")
+                    + (SameFile(src, Path.Combine(root, "a.bin")) ? Lang.T("一致") : Lang.T("不一致")));
 
                 // B. 预置半截，验证 SFTP 的断点续传
                 using (FileStream fs = new FileStream(Path.Combine(root, "b.bin"), FileMode.Create))
@@ -620,8 +620,8 @@ namespace LanTransfer
                 eb.Log = delegate(string s) { L("  " + s); };
                 DateTime t1 = DateTime.Now;
                 TransferResult rb = eb.Run();
-                L("[4] B 续传 ok=" + rb.Ok + " 字节=" + rb.Bytes + " 用时=" + (DateTime.Now - t1).TotalSeconds.ToString("0.0") + "s，内容="
-                    + (SameFile(src, Path.Combine(root, "b.bin")) ? "一致" : "不一致"));
+                L(Lang.T("[4] B 续传 ok=") + rb.Ok + Lang.T(" 字节=") + rb.Bytes + Lang.T(" 用时=") + (DateTime.Now - t1).TotalSeconds.ToString("0.0") + Lang.T("s，内容=")
+                    + (SameFile(src, Path.Combine(root, "b.bin")) ? Lang.T("一致") : Lang.T("不一致")));
 
                 // C. 传到一半杀掉 SFTP 服务，验证换协议到 SMB 并按偏移续传
                 CopyTask c = new CopyTask();
@@ -637,8 +637,8 @@ namespace LanTransfer
                 int[] active = new int[1];
                 ec.Log = delegate(string s)
                 {
-                    if (s.IndexOf("> SFTP 复制") >= 0) active[0] = 1;
-                    if (s.IndexOf("由 SMB 完成") >= 0 || s.IndexOf("该文件记为失败项") >= 0) active[0] = 0;
+                    if (s.IndexOf(Lang.T("> SFTP 复制")) >= 0) active[0] = 1;
+                    if (s.IndexOf(Lang.T("由 SMB 完成")) >= 0 || s.IndexOf(Lang.T("该文件记为失败项")) >= 0) active[0] = 0;
                     L("  " + s);
                 };
                 bool[] done = new bool[1];
@@ -667,22 +667,22 @@ namespace LanTransfer
                 DateTime t2 = DateTime.Now;
                 TransferResult rc = ec.Run();
                 done[0] = true;
-                L("[5] C 中途断连 ok=" + rc.Ok + " 字节=" + rc.Bytes + " 用时=" + (DateTime.Now - t2).TotalSeconds.ToString("0.0") + "s");
-                L("[6] C 断点位置=" + cutAt[0] + "（" + MainForm.Human(cutAt[0]) + "），是否在传输中下手=" + cutDone[0]
-                    + "，内容=" + (SameFile(src, Path.Combine(root, "c.bin")) ? "一致" : "不一致"));
+                L(Lang.T("[5] C 中途断连 ok=") + rc.Ok + Lang.T(" 字节=") + rc.Bytes + Lang.T(" 用时=") + (DateTime.Now - t2).TotalSeconds.ToString("0.0") + "s");
+                L(Lang.T("[6] C 断点位置=") + cutAt[0] + "（" + MainForm.Human(cutAt[0]) + Lang.T("），是否在传输中下手=") + cutDone[0]
+                    + Lang.T("，内容=") + (SameFile(src, Path.Combine(root, "c.bin")) ? Lang.T("一致") : Lang.T("不一致")));
 
                 lock (pyOut)
                 {
                     string p = pyOut.ToString();
                     if (p.Length > 500) p = p.Substring(Math.Max(0, p.Length - 500));
-                    L("    靶机最后输出：" + p.Replace("\r", "").Replace("\n", " | "));
+                    L(Lang.T("    靶机最后输出：") + p.Replace("\r", "").Replace("\n", " | "));
                 }
 
                 try { Directory.Delete(root, true); } catch { }
                 try { Directory.Delete(tmp, true); } catch { }
-                L("[7] 清理完成");
+                L(Lang.T("[7] 清理完成"));
             }
-            catch (Exception e) { L("异常: " + e); }
+            catch (Exception e) { L(Lang.T("异常: ") + e); }
             finally
             {
                 try { if (srv != null && !srv.HasExited) srv.Kill(); } catch { }
@@ -701,7 +701,7 @@ namespace LanTransfer
         {
             long b; int f, d;
             SizeScan.Scan(p, out b, out f, out d);
-            return b + " 字节 / " + f + " 文件";
+            return b + Lang.T(" 字节 / ") + f + Lang.T(" 文件");
         }
 
         static string Sha256File(string path)
@@ -747,7 +747,7 @@ namespace LanTransfer
                 bool ping6 = LanSender.Ping("::1", srv.Port, srv.Code, out err);
                 sb.AppendLine("ping6=" + ping6 + " err=" + err);
                 bool bad = LanSender.Ping("127.0.0.1", srv.Port, "000000", out err);
-                sb.AppendLine("badcode=" + bad + " (应为 False)");
+                sb.AppendLine("badcode=" + bad + Lang.T(" (应为 False)"));
                 bool mk = LanSender.MkDir("127.0.0.1", srv.Port, srv.Code, "sub", out err);
                 sb.AppendLine("mkdir=" + mk + " err=" + err);
                 bool sent = LanSender.SendFile("127.0.0.1", srv.Port, srv.Code, src, "sub/a.bin", null, null, delegate(string s) { sb.AppendLine("SEND " + s); }, out err);

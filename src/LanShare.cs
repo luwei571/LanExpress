@@ -48,7 +48,7 @@ namespace LanTransfer
         {
             error = "";
             try { Directory.CreateDirectory(SaveRoot); }
-            catch (Exception ex) { error = "无法创建接收目录：" + ex.Message; return false; }
+            catch (Exception ex) { error = Lang.T("无法创建接收目录：") + ex.Message; return false; }
 
             for (int p = 50515; p <= 50540; p++)
             {
@@ -73,7 +73,7 @@ namespace LanTransfer
                     acceptThread = new Thread(AcceptLoop);
                     acceptThread.IsBackground = true;
                     acceptThread.Start();
-                    if (Log != null) Log("接收端已启动，端口 " + p + "，配对码 " + Code);
+                    if (Log != null) Log(Lang.T("接收端已启动，端口 ") + p + Lang.T("，配对码 ") + Code);
                     return true;
                 }
                 catch
@@ -81,7 +81,7 @@ namespace LanTransfer
                     try { if (l != null) l.Stop(); } catch { }
                 }
             }
-            error = "50515-50540 端口都被占用，无法启动接收端。";
+            error = Lang.T("50515-50540 端口都被占用，无法启动接收端。");
             return false;
         }
 
@@ -101,7 +101,7 @@ namespace LanTransfer
                 }
                 clients.Clear();
             }
-            if (wasRunning && Log != null) Log("接收端已停止。");
+            if (wasRunning && Log != null) Log(Lang.T("接收端已停止。"));
         }
 
         public void Dispose()
@@ -178,12 +178,12 @@ namespace LanTransfer
                     {
                         // 这个页面不需要配对码，所以绝不能把配对码或保存目录放进来。
                         // 配对码只显示在接收端的本机窗口里，发送方必须由接收方口述/输入。
-                        string html = "<!doctype html><meta charset=\"utf-8\"><title>局域网快传 - 接收端</title>"
+                        string html = Lang.T("<!doctype html><meta charset=\"utf-8\"><title>局域网快传 - 接收端</title>")
                             + "<body style=\"font-family:Segoe UI,Microsoft YaHei;background:#f6f5fb;color:#2b2b3a;padding:40px\">"
-                            + "<h2>局域网快传 · 接收端</h2>"
-                            + "<p>接收端已启动。请在接收端的本机窗口中查看 6 位配对码，"
-                            + "再在另一台电脑的 LanExpress 里选择“发送到接收端”。</p>"
-                            + "<p style=\"color:#777\">本页面不显示配对码，也不显示保存路径；传输只应在同一局域网内进行。</p></body>";
+                            + Lang.T("<h2>局域网快传 · 接收端</h2>")
+                            + Lang.T("<p>接收端已启动。请在接收端的本机窗口中查看 6 位配对码，")
+                            + Lang.T("再在另一台电脑的 LanExpress 里选择“发送到接收端”。</p>")
+                            + Lang.T("<p style=\"color:#777\">本页面不显示配对码，也不显示保存路径；传输只应在同一局域网内进行。</p></body>");
                         SendText(ns, 200, html, "text/html; charset=utf-8");
                         return;
                     }
@@ -225,10 +225,10 @@ namespace LanTransfer
                         {
                             while (done < len)
                             {
-                                if (!running) throw new IOException("接收端已停止");
+                                if (!running) throw new IOException(Lang.T("接收端已停止"));
                                 int want = (int)Math.Min(buf.Length, len - done);
                                 int got = ns.Read(buf, 0, want);
-                                if (got <= 0) throw new IOException("连接中断，已收 " + done + " / " + len);
+                                if (got <= 0) throw new IOException(Lang.T("连接中断，已收 ") + done + " / " + len);
                                 fs.Write(buf, 0, got);
                                 done += got;
                             }
@@ -241,10 +241,10 @@ namespace LanTransfer
                         }
                         if (!string.Equals(final, full, StringComparison.OrdinalIgnoreCase))
                         {
-                            if (Log != null) Log("同名文件已存在，接收为：" + Path.GetFileName(final));
+                            if (Log != null) Log(Lang.T("同名文件已存在，接收为：") + Path.GetFileName(final));
                         }
                         try { File.SetLastWriteTime(final, DateTime.Now); } catch { }
-                        if (Log != null) Log("已接收：" + rel + "（" + MainForm.Human(len) + "）");
+                        if (Log != null) Log(Lang.T("已接收：") + rel + "（" + MainForm.Human(len) + "）");
                         SendText(ns, 200, "OK " + done);
                     }
                     catch
@@ -256,7 +256,7 @@ namespace LanTransfer
             }
             catch (Exception ex)
             {
-                try { if (Log != null) Log("接收失败：" + ex.Message); } catch { }
+                try { if (Log != null) Log(Lang.T("接收失败：") + ex.Message); } catch { }
             }
             finally
             {
@@ -570,7 +570,7 @@ namespace LanTransfer
                     long done = 0;
                     while (true)
                     {
-                        if (canceled != null && canceled()) { error = "已取消"; return false; }
+                        if (canceled != null && canceled()) { error = Lang.T("已取消"); return false; }
                         int n = fs.Read(buf, 0, buf.Length);
                         if (n <= 0) break;
                         os.Write(buf, 0, n);

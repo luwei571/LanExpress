@@ -12,6 +12,7 @@ obj/
 *.bak
 config.local.*
 .env
+src.backup_i18n_*/
 
 # Release archives and old packages (attach binaries to GitHub Releases)
 packages/
